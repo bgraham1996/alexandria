@@ -3,6 +3,7 @@
 - **Status:** Proposed (design agreed in discussion; nothing built yet)
 - **Created:** 2026-12-14 (from discussions on 2026-11-16 and 2026-12-14)
 - **Replaces:** the WebDAV approach in [TICKET-001](../tickets/001-self-hosted-webdav-storage.md)
+- **Project status and open items:** [../status.md](../status.md)
 
 ## 1. Problem
 
