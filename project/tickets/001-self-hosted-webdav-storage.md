@@ -1,9 +1,19 @@
 # TICKET-001 — Self-hosted WebDAV storage for Zotero attachments
 
-- **Status:** Backlog / Deferred
-- **Priority:** Low (not currently blocking — paid Zotero storage purchased)
+- **Status:** Superseded (2026-12-14) by
+  [`project/design/storage-tiering.md`](../design/storage-tiering.md)
+- **Priority:** — (was Low)
 - **Created:** 2026-11-01
 - **Area:** infrastructure / storage
+
+> **Superseded 2026-12-14.** WebDAV was rejected on 2026-11-16: the Zotero iPad
+> app is the main reader, and making the LAN server reachable from outside
+> (HTTPS + VPN) isn't wanted. The quota is instead handled by keeping only
+> actively-read papers in Zotero storage — see
+> [storage-tiering.md](../design/storage-tiering.md). Two statements below are
+> also out of date: no extra storage was bought (the quota is still 2,000 MB,
+> 1,970.9 MB used on 2026-12-14), and the iOS app *does* now support WebDAV.
+> Kept for reference.
 
 ## Context
 The import pipeline (`app/paper_importer.py`) uploads each PDF to Zotero as an
