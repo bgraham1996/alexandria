@@ -1,6 +1,6 @@
 # Storage tiering: Obsidian-driven Zotero cloud sync, tracked in SQLite
 
-- **Status:** Agreed; phases 1–3 (ledger + `doctor`, import without Zotero, `sync`) built 2026-12-16; migration clear-out not yet run; phase 4 (TUI) not started
+- **Status:** Agreed; all four phases built 2026-12-16 (ledger + `doctor`, import without Zotero, `sync`, TUI picker). The migration clear-out has not been run yet.
 - **Created:** 2026-12-14 (from discussions on 2026-11-16 and 2026-12-14)
 - **Replaces:** the WebDAV approach in [TICKET-001](../tickets/001-self-hosted-webdav-storage.md)
 - **Project status and open items:** [../status.md](../status.md)
@@ -279,6 +279,21 @@ Each phase is a branch + PR; nothing destructive until phase 3.
    - Live dry run on 2026-12-16 matched `doctor`: 163 archive, 16 copy +
      archive, 1 note + archive, 5 copy + note + archive, 1 push.
 4. **TUI paper picker** — browse notes with PDFs, flip status, run `sync`.
+   **Built 2026-12-16** (`alexandria/picker.py` holds the logic,
+   `PapersScreen` / `ConfirmScreen` are in `alexandria/tui.py`,
+   `tests/test_picker.py`).
+   - `alexandria tui`, then `p`, opens a table of every paper with a PDF:
+     status, ☁ in cloud (✎n = annotations), local copy, what `sync` would do,
+     and the title.
+   - Keys `1`–`4` set Not Read / To Read / Reading / Read (`5` = Note Read)
+     in **every** note of the paper, so it also settles notes that disagree.
+     The line is written bare, in the vault's style
+     (`Reading Status: 🟪 To Read`). The row's sync plan updates at once.
+   - `/` filters by title words; `f` cycles all → changes → cloud → local.
+   - `s` runs a `sync` dry run into the log pane. `A` applies, but only after
+     a confirmation dialog whose focus starts on Cancel; the ledger is
+     rebuilt again afterwards. `R` rebuilds the ledger.
+   - Papers with no note can't be flipped (`sync` writes their notes).
 
 ## 8. Open questions
 

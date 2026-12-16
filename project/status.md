@@ -4,7 +4,10 @@ _Last updated: 2026-12-16_
 
 ## Where things stand
 
-- **Code:** **phases 1–3 of the storage plan are built** (2026-12-16).
+- **Code:** **all four phases of the storage plan are built** (2026-12-16).
+  - **TUI Papers screen** (`alexandria tui` → `p`): browse papers with a PDF,
+    set reading status with `1`–`4`, and run `sync` (dry run `s`, apply `A`
+    with confirmation).
   - **`alexandria sync`** pushes To Read / Reading papers to Zotero and
     archives the rest, behind live safety gates. It is a dry run unless
     `--apply`, which has **not been run yet**.
@@ -14,8 +17,8 @@ _Last updated: 2026-12-16_
     Sorted-Papers and writes the note, or links an existing note for the
     same DOI, with `pdf:` and `alexandria_id`. `--zotero` gives the old
     behaviour.
-  - `uv run pytest` passes 68/68, all offline (`sync` is tested against a
-    fake Zotero).
+  - `uv run pytest` passes 76/76, all offline (`sync` is tested against a
+    fake Zotero, the TUI through Textual's headless pilot).
 - **First live `doctor` run (2026-12-16):** of 208 cloud PDFs, 163 could be
   archived now (1.5 GB), 16 need copying into Sorted-Papers first, 12 stay
   (To Read / Reading), 8 stay because they are annotated, and only 6 have no note.
@@ -26,7 +29,7 @@ _Last updated: 2026-12-16_
 - **Plan to fix it:** [`design/storage-tiering.md`](design/storage-tiering.md).
   Only papers being read stay in Zotero storage, driven by the Obsidian reading
   status, with a SQLite ledger tracking every paper across Zotero, Obsidian and
-  `Sorted-Papers`. Phases 1–3 of 4 built.
+  `Sorted-Papers`. All 4 phases built. The migration clear-out is still to run.
 - **WebDAV** ([TICKET-001](tickets/001-self-hosted-webdav-storage.md)) is
   superseded by that plan.
 
@@ -55,7 +58,11 @@ _Last updated: 2026-12-16_
    The one push candidate, "Microalgae cultivation…", has two notes that
    disagree on status (Not Read / To Read). Fix that first if it shouldn't go
    up.
-8. **Phase 4:** a TUI paper picker (flip status, run `sync`).
+8. ~~Phase 4~~. Done on 2026-12-16 (Papers screen in `alexandria tui`). It
+   is also a convenient way to review and fix statuses before the
+   clear-out. Filter `f` → "changes" shows exactly what `sync` would touch.
+9. **Later:** annotation export (Q5), which is what unblocks the annotated
+   papers staying in the cloud.
 
 Run `alexandria doctor --rebuild` any time to see the current state.
 
