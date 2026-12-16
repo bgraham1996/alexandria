@@ -10,6 +10,7 @@ Textual TUI. Each subcommand keeps its own argparse parser, so
     alexandria backfill [--apply]
     alexandria db {rebuild,path}                  # the SQLite ledger
     alexandria doctor [--rebuild] [--quota]       # drift + sync plan, read-only
+    alexandria sync [--apply] [--only ...] [--limit N]  # cloud push/archive
     alexandria tui
     alexandria config {path,init,edit}
 """
@@ -34,6 +35,8 @@ commands:
   backfill   Attach stored PDFs to link-only Zotero items
   db         Rebuild or locate the SQLite ledger (links papers across systems)
   doctor     Report drift and what `sync` would change (read-only)
+  sync       Push To Read papers to Zotero storage, archive the rest (dry run
+             unless --apply)
   tui        Launch the interactive terminal UI
   config     Show or initialise the config files
 
@@ -156,6 +159,9 @@ def main():
     if command == "db":
         from alexandria import db
         return _run(db.main, rest)
+    if command == "sync":
+        from alexandria import sync
+        return _run(sync.main, rest)
     if command == "doctor":
         from alexandria import doctor
         return _run(doctor.main, rest)

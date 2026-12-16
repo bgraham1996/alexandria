@@ -1,6 +1,6 @@
 # Storage tiering: Obsidian-driven Zotero cloud sync, tracked in SQLite
 
-- **Status:** Agreed; phases 1 (ledger + `doctor`) and 2 (import without Zotero) built 2026-12-16; phases 3–4 not started
+- **Status:** Agreed; phases 1–3 (ledger + `doctor`, import without Zotero, `sync`) built 2026-12-16; migration clear-out not yet run; phase 4 (TUI) not started
 - **Created:** 2026-12-14 (from discussions on 2026-11-16 and 2026-12-14)
 - **Replaces:** the WebDAV approach in [TICKET-001](../tickets/001-self-hosted-webdav-storage.md)
 - **Project status and open items:** [../status.md](../status.md)
@@ -251,7 +251,33 @@ Each phase is a branch + PR; nothing destructive until phase 3.
    - Side fix: `build_note` now JSON-quotes title, authors and publication,
      so titles containing `"` no longer produce invalid YAML.
 3. **`sync`** — push and archive with the safety gates, `--dry-run`, events.
-   Then the migration clear-out.
+   Then the migration clear-out. **Built 2026-12-16** (`alexandria/sync.py`,
+   `tests/test_sync.py`); **the clear-out has not been run**.
+   - It is a dry run unless `--apply`, and rebuilds the ledger first
+     (`--no-rebuild` skips that). `--only archive|push` and `--limit N` allow
+     doing a few papers at a time. Archiving runs before pushing so space is
+     freed first.
+   - Steps per paper: **copy** (download a cloud-only PDF into Sorted-Papers;
+     it must match the attachment MD5), **note** (write a `🟥 Not Read` note
+     from the Zotero item, answering Q6), **archive** (delete the attachment
+     and keep the item), **push** (upload onto the existing item, or a new
+     item from CrossRef by DOI, else from the note's frontmatter).
+   - The gates are re-checked live just before each delete, not taken from
+     the ledger:
+     - no note for the paper says To Read / Reading;
+     - the attachment's current MD5 equals a local file re-hashed at that
+       moment;
+     - the attachment has no child items (annotations).
+     A refused gate skips the paper. An unexpected error stops the run.
+   - Before deleting, `sync` writes `pdf:`, plus `zotero_key` and
+     `alexandria_id` if missing, into every note of the paper. Once the
+     attachment is gone there is no MD5 to link the local file by, so the
+     note's `pdf:` field carries the link. After the delete it confirms the
+     attachment is really gone.
+   - This also gives every archived paper's note an `alexandria_id`, which
+     largely answers how existing notes get one.
+   - Live dry run on 2026-12-16 matched `doctor`: 163 archive, 16 copy +
+     archive, 1 note + archive, 5 copy + note + archive, 1 push.
 4. **TUI paper picker** — browse notes with PDFs, flip status, run `sync`.
 
 ## 8. Open questions
@@ -278,11 +304,9 @@ Questions 1–4 were decided on 2026-12-16 (see section 9).
    the TUI picker only; `import`/`library` never run it.
 5. **Annotation export** (section 5): format and where it lands in the note.
    *Open, deferred.* It is what eventually unblocks the 11 annotated PDFs.
-6. **Notes for the 95 (new, from Q1):** which phase creates them, and with
-   what metadata. They have Zotero items, so the existing exporter can
-   probably build the notes. That would let this happen in phase 3 just
-   before the clear-out, without waiting for phase 2's CrossRef-based note
-   builder.
+6. ~~**Notes for the 95 (new, from Q1)**~~ → **Done in phase 3:** `sync`
+   builds them with the exporter's `build_note` from the Zotero item, just
+   before archiving. Only 6 papers need one now (see section 6).
 
 ## 9. Decisions so far
 
