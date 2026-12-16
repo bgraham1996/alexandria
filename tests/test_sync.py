@@ -241,3 +241,21 @@ def test_limit_and_only(lib):
     assert z.deleted == ["AA"] and not z.created
     assert syncer.run(rebuild(), apply=True, only="push") == {"push": 2}
     assert z.deleted == ["AA"]
+
+
+def test_all_notes_of_a_paper_get_one_alexandria_id(lib):
+    z, con, pdfs, notes, rebuild, syncer = lib
+    early = db.new_alexandria_id(ms=1_600_000_000_000)
+    late = db.new_alexandria_id()
+    # E gets two more notes (same DOI): one with a later ID, one with the earliest.
+    for name, aid in (("E copy one", late), ("E copy two", early)):
+        (notes / f"{name}.md").write_text(
+            f'---\ntitle: "{E}"\nFileType: 📜 Paper\nReading Status: 🟪 To Read\n'
+            f'doi: "10.1/e"\nalexandria_id: "{aid}"\n---\n# body\n')
+    syncer.run(rebuild(), apply=True)
+    ids = {read_frontmatter(p.read_text()).get("alexandria_id")
+           for p in notes.iterdir() if read_frontmatter(p.read_text()).get("doi") == "10.1/e"}
+    assert ids == {early}                                    # the earliest wins, everywhere
+    rebuild()
+    checks = dict(doctor.drift(con, doctor.load_states(con)))
+    assert checks["Notes for one paper have different alexandria_ids"] == []

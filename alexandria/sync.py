@@ -86,9 +86,19 @@ class Syncer:
                 out.add(status)
         return out
 
+    def paper_id(self, s: doctor.PaperState) -> str:
+        """The paper's one ``alexandria_id``: the earliest valid ID already on
+        any of its notes (ULIDs sort by creation time), else a new one."""
+        ids = sorted(str(fm.get("alexandria_id")).strip()
+                     for fm in (self._read_fm(p)[1] for p in s.note_paths)
+                     if ledger.is_alexandria_id(fm.get("alexandria_id")))
+        return ids[0] if ids else ledger.new_alexandria_id()
+
     def write_links(self, s: doctor.PaperState, pdf: str, zotero_key: str | None) -> None:
-        """Make every note of the paper carry ``pdf:``, ``zotero_key`` and an
-        ``alexandria_id``. Existing valid values are kept."""
+        """Make every note of the paper carry ``pdf:``, ``zotero_key`` and the
+        paper's ``alexandria_id``. Existing valid ``pdf:``/``zotero_key`` values
+        are kept; all notes of the paper end up with the same ID."""
+        aid = self.paper_id(s)
         for p in s.note_paths:
             text, fm = self._read_fm(p)
             fields = {}
@@ -97,8 +107,8 @@ class Syncer:
                 fields["pdf"] = pdf
             if zotero_key and not fm.get("zotero_key"):
                 fields["zotero_key"] = zotero_key
-            if not ledger.is_alexandria_id(fm.get("alexandria_id")):
-                fields["alexandria_id"] = ledger.new_alexandria_id()
+            if str(fm.get("alexandria_id") or "").strip() != aid:
+                fields["alexandria_id"] = aid
             if fields:
                 Path(p).write_text(set_frontmatter_fields(text, fields), encoding="utf-8")
 

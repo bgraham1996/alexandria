@@ -317,9 +317,11 @@ Questions 1–4 were decided on 2026-12-16 (see section 9).
    (48-bit ms timestamp + 80 random bits), e.g.
    `alexandria_id: "01JFB6Y8X3K9QH2M4TCRV7DPZN"`. It sorts by creation time
    and needs no coordination. Writers should quote it in YAML. The generator
-   is `alexandria.db.new_alexandria_id()`, and `doctor` flags IDs that are
-   shared by several notes (Obsidian's "duplicate note" copies frontmatter) or
-   malformed. Still open: how existing notes get one (probably an opt-in
+   is `alexandria.db.new_alexandria_id()`. **One ID per paper (2026-12-16):**
+   when a paper has several notes they all carry the same ID; `sync` copies
+   the earliest valid one onto every note it links. `doctor` flags an ID
+   shared by *different* papers (Obsidian's "duplicate note" copies
+   frontmatter), notes of one paper with different IDs, and malformed IDs. Still open: how existing notes get one (probably an opt-in
    command with a dry run, not `db rebuild`, which stays read-only).
 4. ~~**What triggers `sync`**~~ → **Decided:** manual (`alexandria sync`) and
    the TUI picker only; `import`/`library` never run it.
