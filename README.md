@@ -61,8 +61,26 @@ alexandria library                     # import then export (the full pipeline)
 alexandria library --dry-run
 alexandria backfill                    # dry-run: find link-only items to fix
 alexandria backfill --apply            # attach the matched PDFs
+alexandria db rebuild                  # (re)build the SQLite ledger (read-only on sources)
+alexandria doctor                      # drift report + what `sync` would change
+alexandria doctor --rebuild --quota    # refresh first; also show Zotero storage quota
 alexandria tui                         # interactive terminal UI
 ```
+
+### Ledger and doctor
+
+`alexandria db rebuild` scans the Zotero library, the PDFs in `output_dir`
+(Sorted-Papers) and the paper notes in the vault, links them into papers, and
+writes `~/.config/alexandria/alexandria.db`. It only reads the sources, and it
+can be re-run at any time: every table except the `events` history is
+re-derived. Links are made by attachment MD5, then the note's `pdf:` field,
+`zotero_key`, DOI, and finally a unique exact title.
+
+`alexandria doctor` reads the ledger and reports what `sync` would do and any
+drift: cloud PDFs with no local copy, unmatched PDFs, notes pointing at deleted
+items, duplicates, and so on. `--quota` makes one upload-authorisation request
+to learn the storage quota; nothing is uploaded. See
+`project/design/storage-tiering.md`.
 
 ### TUI
 
@@ -82,6 +100,8 @@ alexandria/
   importer.py   # stage 1: PDFs -> Zotero
   exporter.py   # stage 2: Zotero -> Obsidian notes
   backfill.py   # repair tool: attach PDFs to link-only items
+  db.py         # SQLite ledger: scanners, linker, `alexandria db`
+  doctor.py     # drift report + sync plan, `alexandria doctor`
 ```
 
 This project was consolidated from standalone scripts that previously lived in

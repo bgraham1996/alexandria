@@ -1,6 +1,6 @@
 # Storage tiering: Obsidian-driven Zotero cloud sync, tracked in SQLite
 
-- **Status:** Agreed (open questions 1–4 decided 2026-12-16; nothing built yet)
+- **Status:** Agreed; phase 1 (ledger + `doctor`) built 2026-12-16, phases 2–4 not started
 - **Created:** 2026-12-14 (from discussions on 2026-11-16 and 2026-12-14)
 - **Replaces:** the WebDAV approach in [TICKET-001](../tickets/001-self-hosted-webdav-storage.md)
 - **Project status and open items:** [../status.md](../status.md)
@@ -140,6 +140,23 @@ CREATE TABLE events (           -- append-only history
 );
 ```
 
+**As built (phase 1, `alexandria/db.py`)**, the schema differs from the sketch:
+
+- Attachments have their own `attachments` table (an item can have several
+  PDFs, each with its own MD5 and annotation count). `zotero_items` holds the
+  top-level items, with an `exported` flag read from `export_state.json`.
+- `files` and `notes` record `matched_by`, i.e. which evidence linked them.
+  The order is attachment MD5, then the note's `pdf:` field, then `zotero_key`,
+  then DOI, then a unique exact title (journal-name titles never match).
+- `events` refers to papers by a stable text `ref` (DOI / key / SHA-256), not
+  `paper_id`, because ids are reassigned on every rebuild. It is the only table
+  a rebuild keeps.
+- `papers.arxiv_id` was left out (no source fills it yet).
+- Unchanged files reuse their hashes (same path, size and mtime); `--rehash`
+  forces a full re-hash.
+- The exporter still uses `export_state.json`. Moving it onto the DB is left
+  to phase 2, which refactors the exporter anyway.
+
 ### 4.3 What it enables
 
 - **`alexandria doctor`** (read-only) reports drift:
@@ -179,15 +196,37 @@ Pre-flight on 2026-11-16 (read-only) of the cloud PDFs:
 | No Obsidian note, annotated | 11 (213 highlights) | Keep in cloud until annotation export exists (decided 2026-12-16) |
 
 The clear-out runs through `sync` itself (with `--dry-run` first) so it uses the
-same tested code path. These numbers are from November; `doctor` should
-regenerate them before anything is deleted.
+same tested code path.
+
+**`doctor` on 2026-12-16** (first live run, read-only) regenerated these numbers
+and changes the picture of the "no note" group:
+
+| What `sync` would do | Papers | Size |
+|---|---|---|
+| Archive, local copy verified | 163 | 1,502.5 MB |
+| Archive after copying the cloud PDF into Sorted-Papers | 16 | unknown (no local twin) |
+| Stays: To Read / Reading | 12 | 51.1 MB + 1 unknown |
+| Stays: annotated | 8 | 5.4 MB + 4 unknown |
+| No note: create note, then archive | 1 + 5 needing a copy | 1.9 MB + 5 unknown |
+| Push (To Read, not in cloud) | 1 | — |
+
+- There are 208 stored PDFs (230 in November) and 336 annotations (213 in
+  November). Archiving frees about 1.5 GB.
+- **Only 6 cloud PDFs truly have no note, not 106.** Most of the November
+  "no note" group have notes that carry a DOI but no `zotero_key` (78 papers),
+  or match on exact title (11). The November count went by `zotero_key` only.
+- The 26 cloud PDFs with no byte-identical local copy have to be downloaded
+  into Sorted-Papers before archiving. This is the "copy first" step; November
+  counted 24.
 
 ## 7. Build plan
 
 Each phase is a branch + PR; nothing destructive until phase 3.
 
-1. **DB + `db rebuild` + `doctor`** — read-only. Gives an inventory of the
-   current state with no risk, and replaces `export_state.json`.
+1. **DB + `db rebuild` + `doctor`**: read-only. Gives an inventory of the
+   current state with no risk. **Built 2026-12-16** (`alexandria/db.py`,
+   `alexandria/doctor.py`, `tests/test_db.py`). Taking over from
+   `export_state.json` moved to phase 2.
 2. **Import without Zotero** — `import` writes the note (from the CrossRef
    record rather than a Zotero item, which needs a small refactor of the
    exporter's note builder) and DB rows; sets `🟥 Not Read` and `pdf:`.
@@ -201,8 +240,11 @@ Questions 1–4 were decided on 2026-12-16 (see section 9).
 
 1. ~~**106 cloud PDFs with no note**~~ → **Decided:** create `🟥 Not Read`
    notes for the 95 unannotated ones and archive them through `sync`.
+   *(2026-12-16: `doctor` finds only 6 truly without a note; see section 6.
+   The rule stands, but the group is small.)*
 2. ~~**11 annotated PDFs**~~ → **Decided:** they stay in the cloud until
-   annotation export exists (this matches the v1 gate).
+   annotation export exists (this matches the v1 gate). *(2026-12-16: these
+   now show up as 8 annotated papers that do have notes.)*
 3. ~~**Note identifier**~~ → **Decided:** a new `alexandria_id` in frontmatter.
    Still open: its format (e.g. a short ULID) and how it gets backfilled
    into existing notes (probably by `db rebuild`, opt-in, with a dry run).

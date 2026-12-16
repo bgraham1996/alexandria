@@ -8,6 +8,8 @@ Textual TUI. Each subcommand keeps its own argparse parser, so
     alexandria export [--dry-run] [--folder ...] ...
     alexandria library [--dry-run] [--quiet]      # import then export
     alexandria backfill [--apply]
+    alexandria db {rebuild,path}                  # the SQLite ledger
+    alexandria doctor [--rebuild] [--quota]       # drift + sync plan, read-only
     alexandria tui
     alexandria config {path,init,edit}
 """
@@ -30,6 +32,8 @@ commands:
   export     Export tagged Zotero items to Obsidian notes
   library    Run import then export (the full pipeline)
   backfill   Attach stored PDFs to link-only Zotero items
+  db         Rebuild or locate the SQLite ledger (links papers across systems)
+  doctor     Report drift and what `sync` would change (read-only)
   tui        Launch the interactive terminal UI
   config     Show or initialise the config files
 
@@ -104,6 +108,9 @@ def _cmd_config(argv):
               f"{'' if cfg.ENV_FILE.exists() else '  (missing)'}")
         print(f"  state       : {cfg.STATE_FILE}"
               f"{'' if cfg.STATE_FILE.exists() else '  (missing)'}")
+        from alexandria.db import DB_FILE
+        print(f"  ledger      : {DB_FILE}"
+              f"{'' if DB_FILE.exists() else '  (missing; run `alexandria db rebuild`)'}")
         return 0
 
     if action == "init":
@@ -146,6 +153,12 @@ def main():
     if command == "backfill":
         from alexandria import backfill
         return _run(backfill.main, rest)
+    if command == "db":
+        from alexandria import db
+        return _run(db.main, rest)
+    if command == "doctor":
+        from alexandria import doctor
+        return _run(doctor.main, rest)
     if command == "library":
         return _cmd_library(rest)
     if command == "config":
