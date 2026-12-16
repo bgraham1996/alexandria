@@ -79,8 +79,23 @@ def test_doctor_flags_duplicate_and_invalid_ids(tmp_path):
     con = db.connect(tmp_path / "l.db")
     db.write_linked(con, link(ZoteroData([], [], {}), [], notes), {})
     checks = dict(doctor.drift(con, doctor.load_states(con)))
-    assert len(checks["alexandria_id shared by several notes (copied note?)"]) == 1
+    assert len(checks["alexandria_id shared by different papers (copied note?)"]) == 1
     assert checks["alexandria_id that is not a valid ULID"] == ["c.md  [oops]"]
+
+
+def test_doctor_wants_one_id_per_paper(tmp_path):
+    # Two notes of one paper sharing an ID is fine; differing IDs are flagged.
+    early, late = db.new_alexandria_id(ms=1_600_000_000_000), db.new_alexandria_id()
+    shared = [note(tmp_path / "a1.md", title=TITLE_A, doi="10.1/a", alexandria_id=early),
+              note(tmp_path / "a2.md", title=TITLE_A, doi="10.1/a", alexandria_id=early),
+              note(tmp_path / "b1.md", title=TITLE_B, doi="10.1/b", alexandria_id=early),
+              note(tmp_path / "b2.md", title=TITLE_B, doi="10.1/b", alexandria_id=late)]
+    con = db.connect(tmp_path / "l.db")
+    db.write_linked(con, link(ZoteroData([], [], {}), [], shared), {})
+    checks = dict(doctor.drift(con, doctor.load_states(con)))
+    # early is on A's notes and on one of B's: shared across two papers
+    assert len(checks["alexandria_id shared by different papers (copied note?)"]) == 1
+    assert checks["Notes for one paper have different alexandria_ids"] == [f"{TITLE_B}  (2 IDs)"]
 
 
 # --- link --------------------------------------------------------------------

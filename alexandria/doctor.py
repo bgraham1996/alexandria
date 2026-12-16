@@ -196,11 +196,18 @@ def drift(con: sqlite3.Connection, states: dict[int, PaperState]) -> list[tuple[
             "JOIN zotero_items z ON z.id = a.zotero_item_id "
             "WHERE a.md5 IS NULL ORDER BY z.title")]))
 
-    checks.append(("alexandria_id shared by several notes (copied note?)", [
-        f"{i}  ({n} notes: {Path(p).name} …)" for i, n, p in q(
-            "SELECT alexandria_id, count(*), min(path) FROM notes "
+    checks.append(("alexandria_id shared by different papers (copied note?)", [
+        f"{i}  ({n} papers: {Path(p).name} …)" for i, n, p in q(
+            "SELECT alexandria_id, count(DISTINCT paper_id), min(path) FROM notes "
             "WHERE alexandria_id IS NOT NULL GROUP BY alexandria_id "
-            "HAVING count(*) > 1 ORDER BY alexandria_id")]))
+            "HAVING count(DISTINCT paper_id) > 1 ORDER BY alexandria_id")]))
+
+    checks.append(("Notes for one paper have different alexandria_ids", [
+        f"{t}  ({n} IDs)" for t, n in q(
+            "SELECT p.title, count(DISTINCT n.alexandria_id) FROM notes n "
+            "JOIN papers p ON p.id = n.paper_id WHERE n.alexandria_id IS NOT NULL "
+            "GROUP BY n.paper_id HAVING count(DISTINCT n.alexandria_id) > 1 "
+            "ORDER BY p.title")]))
 
     checks.append(("alexandria_id that is not a valid ULID", [
         f"{Path(p).name}  [{i}]" for p, i in q(

@@ -52,7 +52,8 @@ The report has three parts:
 | Notes for one paper disagree on reading status | Set the status once from the [TUI](tui.md); it updates all of them. Until then `sync` treats the paper as To Read. |
 | Same PDF bytes at several paths | Duplicate files (often `… (2).pdf`). Delete the extra copy. |
 | Zotero PDF attachment with nothing stored | An upload that never finished. Re-download the PDF and `import` it. |
-| alexandria_id shared by several notes | A note was duplicated in Obsidian. Delete the `alexandria_id` line from the copy; the next import or sync gives it a new one. |
+| alexandria_id shared by different papers | A note was duplicated in Obsidian and then turned into another paper. Delete the `alexandria_id` line from the copy; the next import or sync gives it a new one. |
+| Notes for one paper have different alexandria_ids | Each paper has one ID, shared by all its notes. The next `sync` that touches the paper copies the earliest ID onto every note; or copy it by hand. |
 | alexandria_id that is not a valid ULID | It was edited by hand. Delete the line and let Alexandria write a new one. |
 | Unfinished (pending) events | An `import` or `sync` was interrupted. Run `doctor --rebuild` and `sync` again; both are safe to repeat. |
 
