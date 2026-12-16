@@ -17,7 +17,11 @@ _Last updated: 2026-12-16_
     Sorted-Papers and writes the note, or links an existing note for the
     same DOI, with `pdf:` and `alexandria_id`. `--zotero` gives the old
     behaviour.
-  - `uv run pytest` passes 78/78, all offline (`sync` is tested against a
+  - **One `alexandria_id` per paper** (2026-12-16): `import` and `sync`
+    give every note of a paper the earliest existing ID; `sync` replaces a
+    `zotero_key` whose item is gone. `doctor` flags notes of one paper with
+    different IDs.
+  - `uv run pytest` passes 81/81, all offline (`sync` is tested against a
     fake Zotero, the TUI through Textual's headless pilot).
   - **User docs** are in [`docs/`](docs/README.md).
 - **First live `doctor` run (2026-12-16):** of 208 cloud PDFs, 163 could be
@@ -32,10 +36,23 @@ _Last updated: 2026-12-16_
   - **Zotero storage went from 1,970.9 MB to 390.0 MB of 2,000 MB
     (1,610 MB free).** 21 PDFs remain in the cloud: 12 To Read / Reading,
     plus the annotated papers.
+- **Library cleanup (2026-12-16), all from `doctor`'s drift list:**
+  - First real `import` (2 new papers) and `sync --only push --apply`
+    (Microalgae, after fixing its status) are done.
+  - Duplicate notes merged (7 papers), 29 byte-identical duplicate PDFs
+    removed, 7 unmatched PDFs re-imported, junk "Proceedings of the National
+    Academy of Sciences" notes rebuilt from Zotero, 16 stale `zotero_key`s
+    fixed (14 pointed at items in the Zotero trash and were unlinked), and
+    the 13 empty Zotero attachments fixed (11 deleted, 2 uploaded).
+  - **Now:** `doctor` shows no unmatched PDFs, duplicate notes or PDFs,
+    stale keys or empty attachments. Zotero storage is **419.4 MB of
+    2,000 MB**: 13 To Read / Reading and 9 annotated papers in the cloud.
+  - Removed notes and PDFs went to the macOS Trash; Zotero was only changed
+    with explicit approval.
 - **Plan to fix it:** [`design/storage-tiering.md`](design/storage-tiering.md).
   Only papers being read stay in Zotero storage, driven by the Obsidian reading
   status, with a SQLite ledger tracking every paper across Zotero, Obsidian and
-  `Sorted-Papers`. All 4 phases built. The migration clear-out is still to run.
+  `Sorted-Papers`. All 4 phases built, and the migration clear-out is done.
 - **WebDAV** ([TICKET-001](tickets/001-self-hosted-webdav-storage.md)) is
   superseded by that plan.
 
@@ -49,14 +66,12 @@ _Last updated: 2026-12-16_
    existing notes get one. Import writes one into every note it creates or links.
 4. ~~Build phase 2~~. Done on 2026-12-16 (`alexandria/filing.py`). The
    exporter keeps `export_state.json` on purpose (see design §4.2).
-5. **First real import:** a dry run on 2026-12-16 found 2 new papers, 1 link
-   to an existing note and 1 duplicate in `Unsorted-PDFs`. Run
-   `alexandria import --dry-run`, then `alexandria import`.
+5. ~~First real import~~. Done on 2026-12-16 (2 new papers). `Unsorted-PDFs`
+   still holds 4 scanned PDFs with no text (need OCR), 17 papers whose
+   metadata wasn't found, and 26 non-papers.
 6. ~~Build phase 3~~. Done on 2026-12-16 (`alexandria/sync.py`).
 7. ~~Migration clear-out (archive)~~. Done on 2026-12-16; see above.
-   **Still to do: `alexandria sync --only push --apply`** (1 paper). The
-   candidate, "Microalgae cultivation…", has two notes that disagree on
-   status (Not Read / To Read). Fix that first if it shouldn't go up.
+   ~~`sync --only push --apply`~~ done on 2026-12-16 (Microalgae).
    A few downloaded PDFs have awkward names from markup in their Zotero
    titles (e.g. "…Channel in iDrosophilai.pdf"). They link correctly. New
    files are now named cleanly; renaming an old one means updating its
@@ -64,7 +79,11 @@ _Last updated: 2026-12-16_
 8. ~~Phase 4~~. Done on 2026-12-16 (Papers screen in `alexandria tui`). It
    is also a convenient way to review and fix statuses before the
    clear-out. Filter `f` → "changes" shows exactly what `sync` would touch.
-9. **Later:** annotation export (Q5), which is what unblocks the annotated
+9. **In Zotero desktop (yours):** empty the Zotero trash. It holds 12 PDFs
+   that still count against the quota, and each has a copy in Sorted-Papers.
+   Merge or delete the 2 extra "Lineage priming" items (`VICLHI3F`,
+   `UXQBM2CS`); the note uses the final version (`GRGP8FRU`).
+10. **Later:** annotation export (Q5), which is what unblocks the annotated
    papers staying in the cloud.
 
 Run `alexandria doctor --rebuild` any time to see the current state.
