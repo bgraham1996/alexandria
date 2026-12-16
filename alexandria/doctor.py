@@ -107,7 +107,7 @@ def classify(s: PaperState) -> str | None:
         return None
     if not s.note_paths:
         if not stored:
-            return None                  # local PDF, no note: phase 2's job
+            return None                  # local PDF, no note: listed under drift
         if s.annotations:
             return "no_note_annotated"
         return "no_note_archive" if s.all_cloud_copies_local else "no_note_needs_copy"

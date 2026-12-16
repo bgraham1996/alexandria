@@ -53,8 +53,9 @@ CLI flags always override `config.yaml`.
 ## Usage
 
 ```bash
-alexandria import                      # import every PDF in source_dir
+alexandria import                      # file every PDF in source_dir (no Zotero)
 alexandria import ~/Downloads/p.pdf --threshold 40 --dry-run
+alexandria import p.pdf --zotero       # old behaviour: Zotero item + upload
 alexandria export                      # export tagged Zotero items to Obsidian
 alexandria export --dry-run
 alexandria library                     # import then export (the full pipeline)
@@ -66,6 +67,16 @@ alexandria doctor                      # drift report + what `sync` would change
 alexandria doctor --rebuild --quota    # refresh first; also show Zotero storage quota
 alexandria tui                         # interactive terminal UI
 ```
+
+### Import
+
+`alexandria import` detects papers, looks up metadata (CrossRef / OpenAlex),
+moves each PDF into `output_dir` (Sorted-Papers) renamed to its title, and
+writes an Obsidian note with `Reading Status: 🟥 Not Read`, `pdf:` and an
+`alexandria_id` (a ULID). If the vault already has a note for the paper (same
+DOI, or a unique exact title), it adds `pdf:` and `alexandria_id` to that note
+and leaves the rest of it alone. Byte-identical duplicates stay in the inbox.
+Nothing is sent to Zotero; `--zotero` restores the old item-and-upload path.
 
 ### Ledger and doctor
 
@@ -97,7 +108,8 @@ alexandria/
   config.py     # config home (~/.config/alexandria), .env + config.yaml, migration
   cli.py        # the `alexandria` entry point (argparse dispatcher)
   tui.py        # Textual terminal UI
-  importer.py   # stage 1: PDFs -> Zotero
+  importer.py   # stage 1: detect PDFs + look up metadata (--zotero: upload)
+  filing.py     # PDF -> Sorted-Papers + Obsidian note, no Zotero
   exporter.py   # stage 2: Zotero -> Obsidian notes
   backfill.py   # repair tool: attach PDFs to link-only items
   db.py         # SQLite ledger: scanners, linker, `alexandria db`

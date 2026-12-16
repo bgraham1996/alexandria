@@ -2,32 +2,23 @@
 """
 Research Paper Auto-Importer
 =============================
-A single script that:
   1. Detects whether a PDF is a research paper
   2. Extracts DOI / arXiv ID / title
   3. Looks up full bibliographic metadata via CrossRef / OpenAlex
-  4. Creates a Zotero library item with the metadata
-  5. Uploads the PDF as an attachment
-
-Setup:
-    pip install pypdf pdfplumber pyzotero requests
-
-    Create a .env file alongside this script (or set env vars):
-        ZOTERO_LIBRARY_ID=your_user_id
-        ZOTERO_API_KEY=your_api_key
-
-    Get these from: https://www.zotero.org/settings/keys
+  4. Files it (default, storage-tiering phase 2; see ``alexandria.filing``):
+     moves the PDF into Sorted-Papers and writes or links the Obsidian note
+     (``🟥 Not Read``, ``pdf:``, ``alexandria_id``). No Zotero item.
+     With ``--zotero`` (the old behaviour): creates a Zotero item, uploads the
+     PDF, then moves it into Sorted-Papers.
 
 Usage:
-    python paper_importer.py <pdf_file>
-    python paper_importer.py <pdf_file> --threshold 45
-    python paper_importer.py <pdf_file> --collection "My Papers" --tag "to-read"
-    python paper_importer.py <pdf_file> --dry-run
-    python paper_importer.py <directory>          # process all PDFs in folder
+    alexandria import                       # every PDF in import.source_dir
+    alexandria import <pdf_file or dir> [--threshold 45] [--dry-run]
+    alexandria import <pdf> --zotero --collection "My Papers" --tag to-read
 
 Exit codes:
-    0 = successfully imported (or would import, in dry-run)
-    1 = not a paper / no metadata found / import failed
+    0 = at least one paper filed/imported (or would be, in dry-run)
+    1 = not a paper / no metadata / duplicate / failed, or a partial import
     2 = configuration or file error
 """
 
@@ -43,6 +34,7 @@ from pathlib import Path
 
 import requests
 
+from alexandria import filing
 from alexandria.config import load_env, load_settings, expand
 
 # Suppress noisy warnings from pypdf about malformed PDFs
@@ -865,12 +857,18 @@ def process_pdf(
     output_dir: str | None = None,
     dry_run: bool = False,
     verbose: bool = True,
+    use_zotero: bool = False,
+    filer=None,
 ) -> dict:
     """
     Process a single PDF through the full pipeline.
 
+    Without ``use_zotero`` the paper is filed by ``filer`` (an
+    ``alexandria.filing.Filer``; built from config.yaml when None).
+
     Returns a result dict:
-        status: "imported" | "not_paper" | "no_metadata" | "failed" | "error"
+        status: "imported" | "linked" | "duplicate" | "partial" | "not_paper"
+                | "no_metadata" | "no_file" | "failed" | "error"
         confidence: int (0-100)
         title: str or None
         message: str
@@ -1037,6 +1035,14 @@ def process_pdf(
     log(f"    Authors: {authors}")
     log(f"    Date:    {zotero_item.get('date', 'N/A')}")
 
+    # --- Default: file it locally (PDF -> Sorted-Papers, note in the vault) ---
+    if not use_zotero:
+        if filer is None:
+            filer = filing.Filer.from_settings(load_settings(), output_dir,
+                                               connect=not dry_run)
+        result.update(filer.file(pdf_path, zotero_item, dry_run=dry_run, log=log))
+        return result
+
     # --- Dry run stops here ---
     if dry_run:
         result["status"] = "imported"
@@ -1136,27 +1142,9 @@ def process_pdf(
             out = Path(output_dir).expanduser()
             out.mkdir(parents=True, exist_ok=True)
 
-            # Build a clean filename from the paper title
-            paper_title = zotero_item.get("title", "")
-            if paper_title:
-                # Sanitise: remove characters that are invalid in filenames
-                clean = re.sub(r'[<>:"/\\|?*]', '', paper_title)
-                clean = clean.strip('. ')
-                # Truncate to a reasonable length
-                if len(clean) > 150:
-                    clean = clean[:150].rsplit(' ', 1)[0]
-                new_name = f"{clean}.pdf"
-            else:
-                new_name = os.path.basename(pdf_path)
-
-            dest = out / new_name
-            # Handle name collisions
-            if dest.exists():
-                stem = dest.stem
-                for i in range(2, 100):
-                    dest = out / f"{stem} ({i}).pdf"
-                    if not dest.exists():
-                        break
+            # Clean title-based filename; " (n)" on collisions
+            dest = filing.unique_path(out / filing.pdf_filename(
+                zotero_item.get("title", ""), os.path.basename(pdf_path)))
 
             shutil.move(pdf_path, str(dest))
             log(f"  Moved → {dest}")
@@ -1176,17 +1164,23 @@ def main(argv=None):
     imp = load_settings().get("import", {})
 
     parser = argparse.ArgumentParser(
-        description="Detect research papers and import them to Zotero.",
+        prog="alexandria import",
+        description="Detect research papers, file each PDF in Sorted-Papers and "
+                    "write or link its Obsidian note (🟥 Not Read). Nothing goes "
+                    "to Zotero unless --zotero is given.",
     )
     parser.add_argument("path", nargs="?", default=None,
                         help="PDF file or directory of PDFs "
                              "(default: import.source_dir from config.yaml)")
     parser.add_argument("--threshold", type=int, default=imp.get("threshold", 45),
                         help="Detection confidence threshold 0-100")
+    parser.add_argument("--zotero", action="store_true",
+                        help="Old behaviour: create a Zotero item and upload the "
+                             "PDF (uses cloud storage quota) instead of filing it")
     parser.add_argument("--collection", "-c",
-                        help="Zotero collection to add papers to")
+                        help="With --zotero: collection to add papers to")
     parser.add_argument("--tag", "-t", action="append", dest="tags",
-                        help="Tag to add (repeatable); "
+                        help="With --zotero: tag to add (repeatable); "
                              "defaults to import.tag from config.yaml")
     parser.add_argument("--output-dir", "-o",
                         default=expand(imp.get("output_dir")) or None,
@@ -1206,6 +1200,8 @@ def main(argv=None):
     if not args.path:
         print("Error: no path given and import.source_dir is not set in config.yaml")
         sys.exit(2)
+    if not args.zotero and (args.tags or args.collection):
+        print("Note: --tag/--collection only apply with --zotero; ignoring them.")
     if not args.tags:
         default_tag = imp.get("tag")
         args.tags = [default_tag] if default_tag else None
@@ -1223,39 +1219,58 @@ def main(argv=None):
         print(f"Error: {args.path} not found")
         sys.exit(2)
 
+    filer = None
+    if not args.zotero:
+        filer = filing.Filer.from_settings(load_settings(), args.output_dir,
+                                           connect=not args.dry_run)
+        problem = filer.check()
+        if problem:
+            print(f"Error: {problem}")
+            sys.exit(2)
+
     results = []
-    for pdf in pdfs:
-        r = process_pdf(
-            pdf_path=str(pdf),
-            threshold=args.threshold,
-            collection=args.collection,
-            tags=args.tags,
-            output_dir=args.output_dir,
-            dry_run=args.dry_run,
-            verbose=not args.quiet,
-        )
-        results.append(r)
+    try:
+        for pdf in pdfs:
+            r = process_pdf(
+                pdf_path=str(pdf),
+                threshold=args.threshold,
+                collection=args.collection,
+                tags=args.tags,
+                output_dir=args.output_dir,
+                dry_run=args.dry_run,
+                verbose=not args.quiet,
+                use_zotero=args.zotero,
+                filer=filer,
+            )
+            results.append(r)
+    finally:
+        if filer and filer.con:
+            filer.con.close()
 
     if args.json:
         print(json.dumps(results if len(results) > 1 else results[0], indent=2))
 
+    count = Counter(r["status"] for r in results)
+    failed = count["failed"] + count["error"]
+
     # Summary for directory processing
     if len(results) > 1 and not args.quiet:
-        imported = sum(1 for r in results if r["status"] == "imported")
-        not_paper = sum(1 for r in results if r["status"] == "not_paper")
-        no_meta = sum(1 for r in results if r["status"] == "no_metadata")
-        no_file = sum(1 for r in results if r["status"] == "no_file")
-        failed = sum(1 for r in results if r["status"] in ("failed", "error"))
-        print(f"\nSummary: {imported} imported, {not_paper} not papers, "
-              f"{no_meta} no metadata, {no_file} created-but-no-PDF, {failed} failed")
-        if no_file:
-            print(f"WARNING: {no_file} item(s) were created WITHOUT a stored PDF "
-                  f"(link-only); their PDFs were left in place for retry.")
+        print(f"\nSummary: {count['imported']} imported (new note), "
+              f"{count['linked']} linked to an existing note, "
+              f"{count['duplicate']} already filed, {count['not_paper']} not papers, "
+              f"{count['no_metadata']} no metadata, "
+              f"{count['no_file']} created-but-no-PDF, {failed} failed")
+        if count["no_file"]:
+            print(f"WARNING: {count['no_file']} item(s) were created WITHOUT a stored "
+                  f"PDF (link-only); their PDFs were left in place for retry.")
+    if count["partial"]:
+        print(f"WARNING: {count['partial']} PDF(s) were moved but their note could "
+              f"not be written; see the messages above.")
 
-    # Exit code: non-zero if anything is link-only or nothing imported cleanly.
-    if any(r["status"] == "no_file" for r in results):
+    # Exit code: non-zero if anything is half-done or nothing imported cleanly.
+    if count["no_file"] or count["partial"]:
         sys.exit(1)
-    elif any(r["status"] == "imported" for r in results):
+    elif count["imported"] or count["linked"]:
         sys.exit(0)
     else:
         sys.exit(1)

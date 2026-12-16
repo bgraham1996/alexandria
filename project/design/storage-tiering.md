@@ -1,6 +1,6 @@
 # Storage tiering: Obsidian-driven Zotero cloud sync, tracked in SQLite
 
-- **Status:** Agreed; phase 1 (ledger + `doctor`) built 2026-12-16, phases 2–4 not started
+- **Status:** Agreed; phases 1 (ledger + `doctor`) and 2 (import without Zotero) built 2026-12-16; phases 3–4 not started
 - **Created:** 2026-12-14 (from discussions on 2026-11-16 and 2026-12-14)
 - **Replaces:** the WebDAV approach in [TICKET-001](../tickets/001-self-hosted-webdav-storage.md)
 - **Project status and open items:** [../status.md](../status.md)
@@ -154,8 +154,11 @@ CREATE TABLE events (           -- append-only history
 - `papers.arxiv_id` was left out (no source fills it yet).
 - Unchanged files reuse their hashes (same path, size and mtime); `--rehash`
   forces a full re-hash.
-- The exporter still uses `export_state.json`. Moving it onto the DB is left
-  to phase 2, which refactors the exporter anyway.
+- The exporter still uses `export_state.json`, and that is now deliberate
+  (2026-12-16, phase 2). It only lists which tagged Zotero items were already
+  turned into notes. In the DB it would have to live outside the rebuildable
+  tables and would be the only copy, which goes against principle 4. Its
+  role also shrinks: new papers no longer go through Zotero tagging.
 
 ### 4.3 What it enables
 
@@ -225,11 +228,28 @@ Each phase is a branch + PR; nothing destructive until phase 3.
 
 1. **DB + `db rebuild` + `doctor`**: read-only. Gives an inventory of the
    current state with no risk. **Built 2026-12-16** (`alexandria/db.py`,
-   `alexandria/doctor.py`, `tests/test_db.py`). Taking over from
-   `export_state.json` moved to phase 2.
-2. **Import without Zotero** — `import` writes the note (from the CrossRef
+   `alexandria/doctor.py`, `tests/test_db.py`). `export_state.json` stays
+   (see 4.2).
+2. **Import without Zotero**: `import` writes the note (from the CrossRef
    record rather than a Zotero item, which needs a small refactor of the
    exporter's note builder) and DB rows; sets `🟥 Not Read` and `pdf:`.
+   **Built 2026-12-16** (`alexandria/filing.py`, `tests/test_filing.py`):
+   - `alexandria import` now files each paper: the PDF moves into
+     Sorted-Papers (title-named, as before) and a note is written with
+     `🟥 Not Read`, `pdf: "<filename>"` and a new `alexandria_id`.
+   - **If a note for the paper already exists** (same DOI, or a unique exact
+     title when the note has no DOI), the import adds `pdf:` and
+     `alexandria_id` to that note instead. This covers the LLM-created
+     `To Read` notes. Nothing else in the note changes, including its status.
+   - It skips the PDF (leaving it in the inbox) when identical bytes are
+     already in Sorted-Papers, or when the matched note's `pdf:` file exists.
+   - "DB rows" are events: `imported` is written as `pending` before the
+     move and set to `done` or `failed` after. The derived tables come from
+     the next `db rebuild`, which links the file through the `pdf:` field.
+   - `--zotero` keeps the old Zotero-item + upload path. Until phase 3's
+     `sync` exists, it is the only way to get a new paper onto the iPad.
+   - Side fix: `build_note` now JSON-quotes title, authors and publication,
+     so titles containing `"` no longer produce invalid YAML.
 3. **`sync`** — push and archive with the safety gates, `--dry-run`, events.
    Then the migration clear-out.
 4. **TUI paper picker** — browse notes with PDFs, flip status, run `sync`.

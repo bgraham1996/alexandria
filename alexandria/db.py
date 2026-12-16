@@ -466,6 +466,25 @@ def connect(path: Path = DB_FILE) -> sqlite3.Connection:
     return con
 
 
+def start_event(con: sqlite3.Connection, action: str, ref: str | None,
+                detail: dict) -> int:
+    """Record intent before acting: a ``pending`` event. Returns its id."""
+    with con:
+        cur = con.execute(
+            "INSERT INTO events (ts, action, state, ref, detail) "
+            "VALUES (?, ?, 'pending', ?, ?)",
+            (now(), action, ref, json.dumps(detail, ensure_ascii=False)))
+    return cur.lastrowid
+
+
+def finish_event(con: sqlite3.Connection, event_id: int, state: str,
+                 detail: dict) -> None:
+    """Mark a pending event ``done`` or ``failed``, replacing its detail."""
+    with con:
+        con.execute("UPDATE events SET state = ?, ts = ?, detail = ? WHERE id = ?",
+                    (state, now(), json.dumps(detail, ensure_ascii=False), event_id))
+
+
 def hash_cache(con: sqlite3.Connection) -> dict[str, tuple]:
     return {r["path"]: (r["size"], r["mtime"], r["sha256"], r["md5"])
             for r in con.execute("SELECT path, size, mtime, sha256, md5 FROM files")}
