@@ -52,6 +52,9 @@ class PaperState:
     local_md5: dict = field(default_factory=dict)        # md5 -> size
     cloud: list = field(default_factory=list)            # (key, md5, annotations)
     has_item: bool = False
+    local_path: dict = field(default_factory=dict)       # md5 -> path
+    item_keys: list = field(default_factory=list)        # Zotero item keys
+    att_item: dict = field(default_factory=dict)         # attachment key -> item key
 
     @property
     def stored(self):
@@ -84,15 +87,20 @@ def load_states(con: sqlite3.Connection) -> dict[int, PaperState]:
         s.note_paths.append(r["path"])
         if r["status"]:
             s.statuses.add(r["status"])
-    for r in con.execute("SELECT paper_id, md5, size FROM files WHERE paper_id IS NOT NULL"):
-        states[r["paper_id"]].local_md5[r["md5"]] = r["size"]
-    for r in con.execute("SELECT paper_id FROM zotero_items"):
+    for r in con.execute("SELECT paper_id, md5, size, path FROM files "
+                         "WHERE paper_id IS NOT NULL ORDER BY path"):
+        s = states[r["paper_id"]]
+        s.local_md5[r["md5"]] = r["size"]
+        s.local_path.setdefault(r["md5"], r["path"])
+    for r in con.execute("SELECT paper_id, item_key FROM zotero_items ORDER BY id"):
         states[r["paper_id"]].has_item = True
+        states[r["paper_id"]].item_keys.append(r["item_key"])
     for r in con.execute(
-            "SELECT z.paper_id, a.attachment_key, a.md5, a.annotation_count "
+            "SELECT z.paper_id, z.item_key, a.attachment_key, a.md5, a.annotation_count "
             "FROM attachments a JOIN zotero_items z ON z.id = a.zotero_item_id"):
-        states[r["paper_id"]].cloud.append(
-            (r["attachment_key"], r["md5"], r["annotation_count"]))
+        s = states[r["paper_id"]]
+        s.cloud.append((r["attachment_key"], r["md5"], r["annotation_count"]))
+        s.att_item[r["attachment_key"]] = r["item_key"]
     return states
 
 

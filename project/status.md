@@ -4,14 +4,18 @@ _Last updated: 2026-12-16_
 
 ## Where things stand
 
-- **Code:** **phases 1 and 2 of the storage plan are built** (2026-12-16).
+- **Code:** **phases 1–3 of the storage plan are built** (2026-12-16).
+  - **`alexandria sync`** pushes To Read / Reading papers to Zotero and
+    archives the rest, behind live safety gates. It is a dry run unless
+    `--apply`, which has **not been run yet**.
   - `alexandria db rebuild` (SQLite ledger) and `alexandria doctor` (drift +
     sync plan) are read-only.
   - **`alexandria import` no longer touches Zotero.** It files the PDF into
     Sorted-Papers and writes the note, or links an existing note for the
     same DOI, with `pdf:` and `alexandria_id`. `--zotero` gives the old
     behaviour.
-  - `uv run pytest` passes 58/58, all offline.
+  - `uv run pytest` passes 68/68, all offline (`sync` is tested against a
+    fake Zotero).
 - **First live `doctor` run (2026-12-16):** of 208 cloud PDFs, 163 could be
   archived now (1.5 GB), 16 need copying into Sorted-Papers first, 12 stay
   (To Read / Reading), 8 stay because they are annotated, and only 6 have no note.
@@ -22,7 +26,7 @@ _Last updated: 2026-12-16_
 - **Plan to fix it:** [`design/storage-tiering.md`](design/storage-tiering.md).
   Only papers being read stay in Zotero storage, driven by the Obsidian reading
   status, with a SQLite ledger tracking every paper across Zotero, Obsidian and
-  `Sorted-Papers`. Phases 1–2 of 4 built.
+  `Sorted-Papers`. Phases 1–3 of 4 built.
 - **WebDAV** ([TICKET-001](tickets/001-self-hosted-webdav-storage.md)) is
   superseded by that plan.
 
@@ -39,13 +43,21 @@ _Last updated: 2026-12-16_
 5. **First real import:** a dry run on 2026-12-16 found 2 new papers, 1 link
    to an existing note and 1 duplicate in `Unsorted-PDFs`. Run
    `alexandria import --dry-run`, then `alexandria import`.
-6. **Build phase 3:** `sync` (push / archive with the safety gates, `--dry-run`,
-   events), then the migration clear-out.
+6. ~~Build phase 3~~. Done on 2026-12-16 (`alexandria/sync.py`).
+7. **The migration clear-out (your call; it deletes cloud copies).** The dry
+   run on 2026-12-16 would archive 185 papers (about 1.5 GB) and push 1. A
+   cautious order:
+   1. `alexandria sync --only archive --limit 3 --apply`, then check those 3
+      papers in Zotero and on the iPad;
+   2. the rest of `--only archive`;
+   3. `alexandria sync --only push`.
+
+   The one push candidate, "Microalgae cultivation…", has two notes that
+   disagree on status (Not Read / To Read). Fix that first if it shouldn't go
+   up.
+8. **Phase 4:** a TUI paper picker (flip status, run `sync`).
 
 Run `alexandria doctor --rebuild` any time to see the current state.
-
-Until `sync` exists, a new paper only reaches the iPad via
-`alexandria import --zotero`, which still needs quota.
 
 ## How to re-check the quota
 

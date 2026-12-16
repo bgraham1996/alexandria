@@ -65,6 +65,8 @@ alexandria backfill --apply            # attach the matched PDFs
 alexandria db rebuild                  # (re)build the SQLite ledger (read-only on sources)
 alexandria doctor                      # drift report + what `sync` would change
 alexandria doctor --rebuild --quota    # refresh first; also show Zotero storage quota
+alexandria sync                        # dry run: what would be pushed / archived
+alexandria sync --only archive --limit 3 --apply   # do it, a few at a time
 alexandria tui                         # interactive terminal UI
 ```
 
@@ -93,6 +95,23 @@ items, duplicates, and so on. `--quota` makes one upload-authorisation request
 to learn the storage quota; nothing is uploaded. See
 `project/design/storage-tiering.md`.
 
+### Sync
+
+`alexandria sync` keeps only the papers you are reading in Zotero's cloud
+storage. Notes marked `🟪 To Read` or `🟨 Reading` get their PDF uploaded.
+Others get their cloud copy deleted; the Zotero item and the local copy in
+Sorted-Papers stay. It is a **dry run unless `--apply`**.
+
+Before each delete, these are re-checked live:
+
+- no note for the paper now says To Read / Reading;
+- the cloud file's MD5 matches a local file, hashed right then;
+- the attachment has no annotations.
+
+If a check fails, that paper is skipped. The note gets `pdf:` /
+`zotero_key` / `alexandria_id` first, so the link survives the delete. Use
+`--only archive|push` and `--limit N` to go a few papers at a time.
+
 ### TUI
 
 `alexandria tui` opens a dashboard showing the resolved configuration and PDF
@@ -114,6 +133,7 @@ alexandria/
   backfill.py   # repair tool: attach PDFs to link-only items
   db.py         # SQLite ledger: scanners, linker, `alexandria db`
   doctor.py     # drift report + sync plan, `alexandria doctor`
+  sync.py       # push / archive cloud PDFs behind safety gates, `alexandria sync`
 ```
 
 This project was consolidated from standalone scripts that previously lived in
