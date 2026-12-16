@@ -49,6 +49,12 @@ _Last updated: 2026-12-16_
     2,000 MB**: 13 To Read / Reading and 9 annotated papers in the cloud.
   - Removed notes and PDFs went to the macOS Trash; Zotero was only changed
     with explicit approval.
+  - **`Unsorted-PDFs` sorted (2026-12-16):** 20 byte-identical copies of
+    files already filed elsewhere went to the Trash, and 9 philosophy papers
+    were filed with notes (two were scans, identified from page images).
+    Left on purpose: personal documents and a few science files (a bioRxiv
+    preprint, eLife 78092, `alphagenome-atlas`, `mke,+ure`, the Alon
+    textbook).
 - **Plan to fix it:** [`design/storage-tiering.md`](design/storage-tiering.md).
   Only papers being read stay in Zotero storage, driven by the Obsidian reading
   status, with a SQLite ledger tracking every paper across Zotero, Obsidian and
@@ -66,9 +72,10 @@ _Last updated: 2026-12-16_
    existing notes get one. Import writes one into every note it creates or links.
 4. ~~Build phase 2~~. Done on 2026-12-16 (`alexandria/filing.py`). The
    exporter keeps `export_state.json` on purpose (see design §4.2).
-5. ~~First real import~~. Done on 2026-12-16 (2 new papers). `Unsorted-PDFs`
-   still holds 4 scanned PDFs with no text (need OCR), 17 papers whose
-   metadata wasn't found, and 26 non-papers.
+5. ~~First real import~~. Done on 2026-12-16 (2 new papers), and the inbox
+   was sorted the same day (see above). `import` still can't read scanned
+   PDFs (no OCR) and skips papers whose metadata lookup fails; those need
+   identifying by hand.
 6. ~~Build phase 3~~. Done on 2026-12-16 (`alexandria/sync.py`).
 7. ~~Migration clear-out (archive)~~. Done on 2026-12-16; see above.
    ~~`sync --only push --apply`~~ done on 2026-12-16 (Microalgae).
@@ -97,32 +104,18 @@ hypothetical ~3.5 GB replacement of an existing attachment (POST
 `Zotero-Storage-Quota` and `Zotero-Storage-Usage` (MB) and uploads nothing.
 Sizes over 4 GB are rejected with a `400` before the quota check.
 
-## Open housekeeping (verified 2026-12-14)
+## Open housekeeping (verified 2026-12-16)
 
 - [ ] **Test item `CI6H7XB5`** ("Sharing Detailed Research Data…", tag
       `alexandria-test`) is still in the real Zotero library from the
       2026-11-15 live test. Delete it in Zotero if not wanted.
-- [ ] **"Tracing the spread of Celtic languages…"** (`AANHR3P6`) is link-only,
-      with no stored PDF; the PDF needs re-downloading.
-- [ ] **`journal.pbio.3002328.pdf`** (5.9 MB) is waiting in `Unsorted-PDFs`.
-      It may not fit in the remaining quota.
-- [ ] **Two orphaned notes** in the vault's `Papers` folder have no Zotero item:
-      "Causal Concepts in Biology… (2)" and "On mechanisms, pathways and their
-      models (2)". Keep or delete.
-- [ ] **Six "Proceedings of the National Academy of Sciences" notes** (plain,
-      `2`, `(2)`–`(5)`) come from older imports that took the journal name as
-      the title. Re-title from their DOIs.
 - [ ] **`project/metadata.json`** is an empty untracked file (2026-11-18) in
       the main checkout. Commit, ignore or delete.
-- [ ] **New from `doctor` (2026-12-16):**
-  - 17 notes have a `zotero_key` that is no longer in the library (mostly
-    left over from the 2026-11-16 dedupe). Re-point them or drop the key.
-  - 26 PDFs exist twice in Sorted-Papers (`… (2).pdf` copies with identical
-    bytes).
-  - 9 PDFs match no paper, including the "Proceedings…" and "Genomes of
-    Prochlorococcus…" copies.
-  - 4 papers have two notes that disagree on reading status. `sync` will
-    treat them as To Read.
+- [x] Celtic languages PDF (fetched from the open-access copy), the
+      `journal.pbio.3002328.pdf` duplicate, the two "(2)" notes, the six
+      "Proceedings of the National Academy of Sciences" notes, stale
+      `zotero_key`s, duplicate PDFs, unmatched PDFs and status conflicts:
+      all resolved on 2026-12-16 (see "Library cleanup" above).
   - Run `alexandria doctor` for the full lists.
 - [ ] **GitHub SSH key is rejected** for this repo; pushes have gone over HTTPS
       via `gh`. Local `master` has unpushed commits.
