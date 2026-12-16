@@ -224,3 +224,15 @@ def test_doctor_report_end_to_end(tmp_path, capsys):
     assert counts["plan"] == {"archive": 1}
     assert all(n == 0 for n in counts["drift"].values())
     assert "Archive: remove cloud copy" in capsys.readouterr().out
+
+
+def test_extra_copy_with_same_bytes_joins_the_paper(tmp_path):
+    # Once the cloud attachment is archived, only the note's pdf: links the
+    # file; a byte-identical "(2)" copy must still belong to the same paper.
+    one = finfo(tmp_path / "Real name.pdf", b"%PDF same")
+    two = finfo(tmp_path / "Something else (2).pdf", b"%PDF same")
+    linked = link(ZoteroData([], [], {}), [one, two],
+                  [note(tmp_path / "n.md", title="A paper title here", pdf="Real name.pdf")],
+                  pdf_root=tmp_path)
+    assert [f["matched_by"] for f in linked.files] == ["pdf-field", "same-bytes"]
+    assert {f["paper_id"] for f in linked.files} == {1}

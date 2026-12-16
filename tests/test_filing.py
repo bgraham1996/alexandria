@@ -190,3 +190,9 @@ def test_ledger_rebuild_links_the_filed_paper(env):
     db.rebuild(con, db.ZoteroData([], [], {}), out, notes, log=quiet)
     (matched,) = con.execute("SELECT matched_by FROM files").fetchone()
     assert matched == "pdf-field"
+
+
+def test_pdf_filename_drops_markup_and_line_breaks():
+    title = "Using\n   <i>Drosophila</i>\n amyloid models: a <sub>2</sub> review?"
+    assert filing.pdf_filename(title, "x.pdf") == "Using Drosophila amyloid models a 2 review.pdf"
+    assert filing.pdf_filename("", "fallback.pdf") == "fallback.pdf"

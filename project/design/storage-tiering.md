@@ -1,6 +1,6 @@
 # Storage tiering: Obsidian-driven Zotero cloud sync, tracked in SQLite
 
-- **Status:** Agreed; all four phases built 2026-12-16 (ledger + `doctor`, import without Zotero, `sync`, TUI picker). The migration clear-out has not been run yet.
+- **Status:** Agreed; all four phases built 2026-12-16 (ledger + `doctor`, import without Zotero, `sync`, TUI picker). The archive clear-out ran on 2026-12-16: 185 papers, storage down to 390 MB of 2,000 MB.
 - **Created:** 2026-12-14 (from discussions on 2026-11-16 and 2026-12-14)
 - **Replaces:** the WebDAV approach in [TICKET-001](../tickets/001-self-hosted-webdav-storage.md)
 - **Project status and open items:** [../status.md](../status.md)
@@ -252,7 +252,13 @@ Each phase is a branch + PR; nothing destructive until phase 3.
      so titles containing `"` no longer produce invalid YAML.
 3. **`sync`** — push and archive with the safety gates, `--dry-run`, events.
    Then the migration clear-out. **Built 2026-12-16** (`alexandria/sync.py`,
-   `tests/test_sync.py`); **the clear-out has not been run**.
+   `tests/test_sync.py`). **The clear-out ran on 2026-12-16**:
+   `--only archive`, first `--limit 3`, then the rest. That was 185 papers
+   and 187 attachments deleted, 22 PDFs downloaded first, 6 notes written,
+   and no gate refusals. Quota use went from 1,970.9 MB to 390.0 MB. A
+   follow-up fix: the linker now attaches byte-identical extra copies
+   (`… (2).pdf`) to their paper ("same-bytes"), which previously only
+   linked through the cloud attachment's MD5.
    - It is a dry run unless `--apply`, and rebuilds the ledger first
      (`--no-rebuild` skips that). `--only archive|push` and `--limit N` allow
      doing a few papers at a time. Archiving runs before pushing so space is

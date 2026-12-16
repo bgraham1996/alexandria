@@ -516,15 +516,17 @@ def export_items(
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Export Zotero items to Obsidian markdown notes",
+        prog="alexandria export",
+        description="Export Zotero items with a tag (default 'obs') to Obsidian "
+                    "markdown notes",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-    python zotero_to_obsidian.py
-    python zotero_to_obsidian.py --vault ~/Documents/MyVault
-    python zotero_to_obsidian.py --folder "Reading Notes"
-    python zotero_to_obsidian.py --tag "to-obsidian" --remove-tag
-    python zotero_to_obsidian.py --dry-run
+    alexandria export
+    alexandria export --vault ~/Documents/MyVault
+    alexandria export --folder "Reading Notes"
+    alexandria export --tag "to-obsidian" --remove-tag
+    alexandria export --dry-run
         """,
     )
     # Non-secret defaults come from configs/config.yaml; CLI flags override.
