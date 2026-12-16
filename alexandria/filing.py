@@ -35,8 +35,14 @@ STATUS_PARTIAL = "partial"       # PDF moved but the note could not be written
 
 
 def pdf_filename(title: str, fallback: str) -> str:
-    """Sorted-Papers filename for a paper (the importer's long-standing rule)."""
-    clean = re.sub(r'[<>:"/\\|?*]', '', title or '').strip('. ')
+    """Sorted-Papers filename for a paper (the importer's long-standing rule).
+
+    Markup in titles (``<i>Drosophila</i>``, common in CrossRef/Zotero) is
+    dropped rather than leaving "iDrosophilai", and line breaks are collapsed.
+    """
+    clean = re.sub(r'<[^>]*>', '', title or '')
+    clean = re.sub(r'\s+', ' ', clean)
+    clean = re.sub(r'[<>:"/\\|?*]', '', clean).strip('. ')
     if len(clean) > 150:
         clean = clean[:150].rsplit(' ', 1)[0]
     return f"{clean}.pdf" if clean else fallback

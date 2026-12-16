@@ -334,6 +334,7 @@ def link(zdata: ZoteroData, files: list[FileInfo], notes: list[NoteInfo],
     3. A note links by its ``pdf:`` field, then ``zotero_key``, then DOI, then
        a unique exact (normalised) title match; otherwise it starts a paper.
     4. A still-unmatched PDF links by a unique filename == title match.
+    5. A still-unmatched PDF with the same bytes as a linked PDF joins its paper.
     """
     papers: list[dict] = []
     by_doi: dict[str, int] = {}
@@ -445,6 +446,17 @@ def link(zdata: ZoteroData, files: list[FileInfo], notes: list[NoteInfo],
             pid = title_index.get(file_title_key(Path(r["path"])))
             if pid:
                 r["paper_id"], r["matched_by"] = pid, "title"
+
+    # 5. A still-unmatched PDF with the same bytes as a linked one is another
+    #    copy of that paper (e.g. "Title (2).pdf" once the cloud copy, which
+    #    linked both by MD5, has been archived).
+    by_sha = {}
+    for r in frows:
+        if r["paper_id"] is not None:
+            by_sha.setdefault(r["sha256"], r["paper_id"])
+    for r in frows:
+        if r["paper_id"] is None and r["sha256"] in by_sha:
+            r["paper_id"], r["matched_by"] = by_sha[r["sha256"]], "same-bytes"
 
     return Linked(papers, items, atts, frows, nrows)
 
