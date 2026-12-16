@@ -1,7 +1,7 @@
 [project]
 name = "alexandria"
 version = "0.2.0"
-description = "Zotero <-> Obsidian paper pipeline: auto-import research PDFs into Zotero and export tagged items as Obsidian notes."
+description = "Research-paper library across Zotero and Obsidian: files PDFs locally with Obsidian notes and keeps only the papers being read in Zotero cloud storage, driven by each note's reading status."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13"
