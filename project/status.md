@@ -10,22 +10,28 @@ _Last updated: 2026-12-16_
     with confirmation).
   - **`alexandria sync`** pushes To Read / Reading papers to Zotero and
     archives the rest, behind live safety gates. It is a dry run unless
-    `--apply`, which has **not been run yet**.
+    `--apply`. The archive clear-out was **run on 2026-12-16** (see below).
   - `alexandria db rebuild` (SQLite ledger) and `alexandria doctor` (drift +
     sync plan) are read-only.
   - **`alexandria import` no longer touches Zotero.** It files the PDF into
     Sorted-Papers and writes the note, or links an existing note for the
     same DOI, with `pdf:` and `alexandria_id`. `--zotero` gives the old
     behaviour.
-  - `uv run pytest` passes 76/76, all offline (`sync` is tested against a
+  - `uv run pytest` passes 78/78, all offline (`sync` is tested against a
     fake Zotero, the TUI through Textual's headless pilot).
+  - **User docs** are in [`docs/`](docs/README.md).
 - **First live `doctor` run (2026-12-16):** of 208 cloud PDFs, 163 could be
   archived now (1.5 GB), 16 need copying into Sorted-Papers first, 12 stay
   (To Read / Reading), 8 stay because they are annotated, and only 6 have no note.
   See [storage-tiering.md §6](design/storage-tiering.md#6-migration-of-the-existing-library).
-- **Zotero storage is nearly full:** 1,970.9 MB of a 2,000 MB quota on
-  2026-12-14 (~29 MB free, a handful of papers). It is still the 2 GB plan.
-  Once full, imports leave link-only items again (now reported as an error).
+- **Clear-out done (2026-12-16):**
+  - `sync --only archive --apply` archived 185 papers in two runs (3, then
+    182): 187 cloud attachments deleted, 22 cloud-only PDFs downloaded into
+    Sorted-Papers first, and 6 notes written. There were no safety-gate skips
+    or failures.
+  - **Zotero storage went from 1,970.9 MB to 390.0 MB of 2,000 MB
+    (1,610 MB free).** 21 PDFs remain in the cloud: 12 To Read / Reading,
+    plus the annotated papers.
 - **Plan to fix it:** [`design/storage-tiering.md`](design/storage-tiering.md).
   Only papers being read stay in Zotero storage, driven by the Obsidian reading
   status, with a SQLite ledger tracking every paper across Zotero, Obsidian and
@@ -47,17 +53,14 @@ _Last updated: 2026-12-16_
    to an existing note and 1 duplicate in `Unsorted-PDFs`. Run
    `alexandria import --dry-run`, then `alexandria import`.
 6. ~~Build phase 3~~. Done on 2026-12-16 (`alexandria/sync.py`).
-7. **The migration clear-out (your call; it deletes cloud copies).** The dry
-   run on 2026-12-16 would archive 185 papers (about 1.5 GB) and push 1. A
-   cautious order:
-   1. `alexandria sync --only archive --limit 3 --apply`, then check those 3
-      papers in Zotero and on the iPad;
-   2. the rest of `--only archive`;
-   3. `alexandria sync --only push`.
-
-   The one push candidate, "Microalgae cultivation…", has two notes that
-   disagree on status (Not Read / To Read). Fix that first if it shouldn't go
-   up.
+7. ~~Migration clear-out (archive)~~. Done on 2026-12-16; see above.
+   **Still to do: `alexandria sync --only push --apply`** (1 paper). The
+   candidate, "Microalgae cultivation…", has two notes that disagree on
+   status (Not Read / To Read). Fix that first if it shouldn't go up.
+   A few downloaded PDFs have awkward names from markup in their Zotero
+   titles (e.g. "…Channel in iDrosophilai.pdf"). They link correctly. New
+   files are now named cleanly; renaming an old one means updating its
+   note's `pdf:` too.
 8. ~~Phase 4~~. Done on 2026-12-16 (Papers screen in `alexandria tui`). It
    is also a convenient way to review and fix statuses before the
    clear-out. Filter `f` → "changes" shows exactly what `sync` would touch.

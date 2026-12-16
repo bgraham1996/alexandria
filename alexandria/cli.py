@@ -29,7 +29,7 @@ alexandria — Zotero <-> Obsidian paper pipeline
 usage: alexandria <command> [options]
 
 commands:
-  import     Detect research PDFs and import them into Zotero
+  import     Detect research PDFs, file them in Sorted-Papers and write notes
   export     Export tagged Zotero items to Obsidian notes
   library    Run import then export (the full pipeline)
   backfill   Attach stored PDFs to link-only Zotero items
@@ -64,8 +64,9 @@ def _cmd_library(argv):
     """Import then export, forwarding the shared --dry-run/--quiet flags."""
     parser = argparse.ArgumentParser(
         prog="alexandria library",
-        description="Run the full pipeline: import PDFs into Zotero, "
-                    "then export tagged items to Obsidian.",
+        description="Run import (file new PDFs into Sorted-Papers and the "
+                    "vault), then export (notes for Zotero items tagged "
+                    "'obs', e.g. ones added in Zotero directly).",
     )
     parser.add_argument("--dry-run", "-n", action="store_true",
                         help="Pass --dry-run to both stages (writes nothing)")
