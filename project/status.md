@@ -21,12 +21,10 @@ _Last updated: 2026-12-14_
 
 ## Next step
 
-1. Answer open questions 1–3 in
-   [storage-tiering.md §8](design/storage-tiering.md#8-open-questions)
-   (the 95 unannotated cloud PDFs with no note, the 11 annotated PDFs,
-   `alexandria_id` in frontmatter).
-2. Build phase 1: the SQLite DB, `alexandria db rebuild` and `alexandria doctor`
-   (all read-only).
+1. ~~Answer open questions 1–3~~. Decided on 2026-12-16 (questions 1–4; see
+   [storage-tiering.md §8–9](design/storage-tiering.md#8-open-questions)).
+2. **Build phase 1:** the SQLite DB, `alexandria db rebuild` and
+   `alexandria doctor` (all read-only). First pick the `alexandria_id` format.
 
 Until the plan is built, avoid importing large PDFs; they will fail on quota.
 

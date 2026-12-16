@@ -1,6 +1,6 @@
 # Storage tiering: Obsidian-driven Zotero cloud sync, tracked in SQLite
 
-- **Status:** Proposed (design agreed in discussion; nothing built yet)
+- **Status:** Agreed (open questions 1–4 decided 2026-12-16; nothing built yet)
 - **Created:** 2026-12-14 (from discussions on 2026-11-16 and 2026-12-14)
 - **Replaces:** the WebDAV approach in [TICKET-001](../tickets/001-self-hosted-webdav-storage.md)
 - **Project status and open items:** [../status.md](../status.md)
@@ -77,8 +77,10 @@ that links them and records what alexandria did.
    a source; it records links and history.
 2. **Stable identifiers, not names.**
    - PDFs by SHA-256, so renames and moves don't lose them.
-   - Notes by an ID in frontmatter (DOI / `zotero_key`, or a new
-     `alexandria_id`), not by note title or path.
+   - Notes by a generated `alexandria_id` in frontmatter (decided
+     2026-12-16), not by note title or path. DOI and `zotero_key` are still
+     recorded alongside, but are not the key: some papers have no DOI, and
+     phase-2 imports have no Zotero item yet.
    - Zotero by item key and attachment key (plus the attachment MD5 Zotero
      reports).
 3. **Intent before action.** Before any upload or cloud delete, `sync` writes a
@@ -173,8 +175,8 @@ Pre-flight on 2026-11-16 (read-only) of the cloud PDFs:
 | Only in `~/Zotero/storage` (verified) | 24 (54 MB) | **Copy into `Sorted-Papers` first**; Zotero desktop removes its local copy when the cloud one goes |
 | Note status `🟥 Not Read` | 123 | Remove from cloud (agreed) |
 | Note status `🟪 To Read` | 1 | Keep in cloud |
-| No Obsidian note | 106 | See open questions |
-| …of which annotated | 11 (213 highlights) | Keep in cloud (annotation gate) |
+| No Obsidian note, unannotated | 95 | Create `🟥 Not Read` notes, then archive (decided 2026-12-16) |
+| No Obsidian note, annotated | 11 (213 highlights) | Keep in cloud until annotation export exists (decided 2026-12-16) |
 
 The clear-out runs through `sync` itself (with `--dry-run` first) so it uses the
 same tested code path. These numbers are from November; `doctor` should
@@ -195,17 +197,24 @@ Each phase is a branch + PR; nothing destructive until phase 3.
 
 ## 8. Open questions
 
-1. **106 cloud PDFs with no note:** proposed to create `🟥 Not Read` notes for the
-   95 unannotated ones and archive them too (most of the remaining space).
-   Alternative: leave them in the cloud, untouched by `sync`. *Undecided.*
-2. **11 annotated PDFs:** proposed to leave in the cloud until annotation export
-   exists. *Undecided (the v1 gate enforces this anyway).*
-3. **Note identifier:** reuse DOI / `zotero_key`, or add an `alexandria_id` to
-   frontmatter (works for papers with no DOI and before a Zotero item exists)?
-   Leaning `alexandria_id`.
-4. **What triggers `sync`:** manual only, or also run at the end of `import` /
-   `library`? Leaning manual plus TUI.
+Questions 1–4 were decided on 2026-12-16 (see section 9).
+
+1. ~~**106 cloud PDFs with no note**~~ → **Decided:** create `🟥 Not Read`
+   notes for the 95 unannotated ones and archive them through `sync`.
+2. ~~**11 annotated PDFs**~~ → **Decided:** they stay in the cloud until
+   annotation export exists (this matches the v1 gate).
+3. ~~**Note identifier**~~ → **Decided:** a new `alexandria_id` in frontmatter.
+   Still open: its format (e.g. a short ULID) and how it gets backfilled
+   into existing notes (probably by `db rebuild`, opt-in, with a dry run).
+4. ~~**What triggers `sync`**~~ → **Decided:** manual (`alexandria sync`) and
+   the TUI picker only; `import`/`library` never run it.
 5. **Annotation export** (section 5): format and where it lands in the note.
+   *Open, deferred.* It is what eventually unblocks the 11 annotated PDFs.
+6. **Notes for the 95 (new, from Q1):** which phase creates them, and with
+   what metadata. They have Zotero items, so the existing exporter can
+   probably build the notes. That would let this happen in phase 3 just
+   before the clear-out, without waiting for phase 2's CrossRef-based note
+   builder.
 
 ## 9. Decisions so far
 
@@ -216,3 +225,7 @@ Each phase is a branch + PR; nothing destructive until phase 3.
 | 2026-11-16 | Existing `Not Read` papers leave the cloud, keeping a copy in `Sorted-Papers`. |
 | 2026-11-16 | Annotations out of scope for the first version; browser-connector items are a non-issue. |
 | 2026-12-14 | Add a SQLite ledger (section 4): links + event log, rebuildable, never authoritative over a source. |
+| 2026-12-16 | The 95 unannotated cloud PDFs with no note get `🟥 Not Read` notes and are archived like the rest. |
+| 2026-12-16 | The 11 annotated no-note PDFs (213 highlights) stay in the cloud until annotation export exists. |
+| 2026-12-16 | Notes are identified by a new frontmatter `alexandria_id`; DOI / `zotero_key` are recorded but are not the key. |
+| 2026-12-16 | `sync` runs only manually or from the TUI, never as a side effect of `import` / `library`. |
