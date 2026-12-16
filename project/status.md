@@ -4,11 +4,14 @@ _Last updated: 2026-12-16_
 
 ## Where things stand
 
-- **Code:** the import/export/backfill CLI and TUI work. **Phase 1 of the
-  storage plan is built:** `alexandria db rebuild` (SQLite ledger) and
-  `alexandria doctor` (drift + sync plan), both read-only. `uv run pytest`
-  passes 36/36, all offline. Before that, the last code change was PR #1
-  (2026-11-16).
+- **Code:** **phases 1 and 2 of the storage plan are built** (2026-12-16).
+  - `alexandria db rebuild` (SQLite ledger) and `alexandria doctor` (drift +
+    sync plan) are read-only.
+  - **`alexandria import` no longer touches Zotero.** It files the PDF into
+    Sorted-Papers and writes the note, or links an existing note for the
+    same DOI, with `pdf:` and `alexandria_id`. `--zotero` gives the old
+    behaviour.
+  - `uv run pytest` passes 58/58, all offline.
 - **First live `doctor` run (2026-12-16):** of 208 cloud PDFs, 163 could be
   archived now (1.5 GB), 16 need copying into Sorted-Papers first, 12 stay
   (To Read / Reading), 8 stay because they are annotated, and only 6 have no note.
@@ -19,7 +22,7 @@ _Last updated: 2026-12-16_
 - **Plan to fix it:** [`design/storage-tiering.md`](design/storage-tiering.md).
   Only papers being read stay in Zotero storage, driven by the Obsidian reading
   status, with a SQLite ledger tracking every paper across Zotero, Obsidian and
-  `Sorted-Papers`. Phase 1 of 4 built.
+  `Sorted-Papers`. Phases 1–2 of 4 built.
 - **WebDAV** ([TICKET-001](tickets/001-self-hosted-webdav-storage.md)) is
   superseded by that plan.
 
@@ -30,13 +33,19 @@ _Last updated: 2026-12-16_
 2. ~~Build phase 1~~. Done on 2026-12-16 (`alexandria/db.py`, `alexandria/doctor.py`).
 3. ~~Pick the `alexandria_id` format~~. A ULID, decided on 2026-12-16; the
    generator is `alexandria.db.new_alexandria_id()`. Still to decide: how
-   existing notes get one. Phase 2 is the first phase that writes it.
-4. **Build phase 2:** `import` without Zotero (writes the note and `pdf:`,
-   sets `🟥 Not Read`), and move the exporter off `export_state.json`.
+   existing notes get one. Import writes one into every note it creates or links.
+4. ~~Build phase 2~~. Done on 2026-12-16 (`alexandria/filing.py`). The
+   exporter keeps `export_state.json` on purpose (see design §4.2).
+5. **First real import:** a dry run on 2026-12-16 found 2 new papers, 1 link
+   to an existing note and 1 duplicate in `Unsorted-PDFs`. Run
+   `alexandria import --dry-run`, then `alexandria import`.
+6. **Build phase 3:** `sync` (push / archive with the safety gates, `--dry-run`,
+   events), then the migration clear-out.
 
 Run `alexandria doctor --rebuild` any time to see the current state.
 
-Until the plan is built, avoid importing large PDFs; they will fail on quota.
+Until `sync` exists, a new paper only reaches the iPad via
+`alexandria import --zotero`, which still needs quota.
 
 ## How to re-check the quota
 

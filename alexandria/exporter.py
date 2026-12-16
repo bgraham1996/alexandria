@@ -175,8 +175,15 @@ def sanitise_filename(title: str) -> str:
     return clean
 
 
-def build_note(item_data: dict, vault_name: str = "", notes_folder: str = "Papers") -> str:
-    """Build a markdown note with YAML frontmatter from a Zotero item."""
+def build_note(item_data: dict, vault_name: str = "", notes_folder: str = "Papers",
+               alexandria_id: str = "", pdf: str = "") -> str:
+    """Build a markdown note with YAML frontmatter from a Zotero item.
+
+    ``item_data`` can also be a Zotero-shaped dict that never went to Zotero
+    (``importer.crossref_to_zotero``); with no ``key`` the note simply has no
+    ``zotero_key`` or "Open in Zotero" button. ``alexandria_id`` and ``pdf``
+    (a filename in Sorted-Papers) are written when given.
+    """
     title = item_data.get("title", "Untitled")
     authors = extract_authors(item_data)
     date = extract_date(item_data)
@@ -189,13 +196,14 @@ def build_note(item_data: dict, vault_name: str = "", notes_folder: str = "Paper
     # --- YAML frontmatter ---
     lines = ["---"]
     # Title in frontmatter (useful for Obsidian dataview queries)
-    lines.append(f'title: "{title}"')
+    # json.dumps = a valid YAML double-quoted string even with quotes/backslashes
+    lines.append(f"title: {json.dumps(title, ensure_ascii=False)}")
 
     # Authors as a YAML list
     if authors:
         lines.append("authors:")
         for author in authors:
-            lines.append(f'  - "{author}"')
+            lines.append(f"  - {json.dumps(author, ensure_ascii=False)}")
 
     # Date
     if date:
@@ -215,13 +223,19 @@ def build_note(item_data: dict, vault_name: str = "", notes_folder: str = "Paper
     # Publication
     publication = item_data.get("publicationTitle", "")
     if publication:
-        lines.append(f'publication: "{publication}"')
+        lines.append(f"publication: {json.dumps(publication, ensure_ascii=False)}")
 
     lines.append("Reading Status: 🟥 Not Read")
 
     # Zotero item key (for cross-referencing)
     if zotero_key:
         lines.append(f"zotero_key: {zotero_key}")
+
+    # Storage-tiering fields (quoted: valid YAML whatever the characters)
+    if alexandria_id:
+        lines.append(f"alexandria_id: {json.dumps(alexandria_id)}")
+    if pdf:
+        lines.append(f"pdf: {json.dumps(pdf, ensure_ascii=False)}")
 
     lines.append("---")
     lines.append("")
