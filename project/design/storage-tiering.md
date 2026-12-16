@@ -246,8 +246,14 @@ Questions 1–4 were decided on 2026-12-16 (see section 9).
    annotation export exists (this matches the v1 gate). *(2026-12-16: these
    now show up as 8 annotated papers that do have notes.)*
 3. ~~**Note identifier**~~ → **Decided:** a new `alexandria_id` in frontmatter.
-   Still open: its format (e.g. a short ULID) and how it gets backfilled
-   into existing notes (probably by `db rebuild`, opt-in, with a dry run).
+   **Format decided 2026-12-16: a ULID**, 26 Crockford base32 characters
+   (48-bit ms timestamp + 80 random bits), e.g.
+   `alexandria_id: "01JFB6Y8X3K9QH2M4TCRV7DPZN"`. It sorts by creation time
+   and needs no coordination. Writers should quote it in YAML. The generator
+   is `alexandria.db.new_alexandria_id()`, and `doctor` flags IDs that are
+   shared by several notes (Obsidian's "duplicate note" copies frontmatter) or
+   malformed. Still open: how existing notes get one (probably an opt-in
+   command with a dry run, not `db rebuild`, which stays read-only).
 4. ~~**What triggers `sync`**~~ → **Decided:** manual (`alexandria sync`) and
    the TUI picker only; `import`/`library` never run it.
 5. **Annotation export** (section 5): format and where it lands in the note.
@@ -271,3 +277,4 @@ Questions 1–4 were decided on 2026-12-16 (see section 9).
 | 2026-12-16 | The 11 annotated no-note PDFs (213 highlights) stay in the cloud until annotation export exists. |
 | 2026-12-16 | Notes are identified by a new frontmatter `alexandria_id`; DOI / `zotero_key` are recorded but are not the key. |
 | 2026-12-16 | `sync` runs only manually or from the TUI, never as a side effect of `import` / `library`. |
+| 2026-12-16 | `alexandria_id` is a ULID (26-char Crockford base32, time-sortable), quoted in frontmatter. |

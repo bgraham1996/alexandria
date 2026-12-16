@@ -46,6 +46,43 @@ def test_norm_status_drops_emoji():
     assert db.norm_status(None) is None
 
 
+# --- alexandria_id (ULID) ----------------------------------------------------
+
+def test_new_alexandria_id_is_a_valid_ulid():
+    ids = {db.new_alexandria_id() for _ in range(500)}
+    assert len(ids) == 500
+    assert all(len(i) == 26 and db.is_alexandria_id(i) for i in ids)
+
+
+def test_alexandria_id_encodes_and_sorts_by_time():
+    early = db.new_alexandria_id(ms=1_700_000_000_000)
+    late = db.new_alexandria_id(ms=1_700_000_000_001)
+    assert early < late
+    assert db.alexandria_id_time(early).timestamp() == 1_700_000_000.0
+
+
+def test_known_ulid_vector():
+    # Timestamp part of the ULID spec's example: 1469918176385 -> 01ARYZ6S41
+    assert db.new_alexandria_id(ms=1469918176385)[:10] == "01ARYZ6S41"
+
+
+def test_is_alexandria_id_rejects_bad_values():
+    for bad in (None, 123, "", "01ARYZ6S41", "8" * 26, "01ARYZ6S41TSV4RRFFQ69G5FAI"):
+        assert not db.is_alexandria_id(bad)
+
+
+def test_doctor_flags_duplicate_and_invalid_ids(tmp_path):
+    good = db.new_alexandria_id()
+    notes = [note(tmp_path / "a.md", title="Paper one about things", alexandria_id=good),
+             note(tmp_path / "b.md", title="Paper two about things", alexandria_id=good),
+             note(tmp_path / "c.md", title="Paper three about things", alexandria_id="oops")]
+    con = db.connect(tmp_path / "l.db")
+    db.write_linked(con, link(ZoteroData([], [], {}), [], notes), {})
+    checks = dict(doctor.drift(con, doctor.load_states(con)))
+    assert len(checks["alexandria_id shared by several notes (copied note?)"]) == 1
+    assert checks["alexandria_id that is not a valid ULID"] == ["c.md  [oops]"]
+
+
 # --- link --------------------------------------------------------------------
 
 def test_items_with_same_doi_are_one_paper(tmp_path):

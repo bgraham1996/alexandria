@@ -188,6 +188,18 @@ def drift(con: sqlite3.Connection, states: dict[int, PaperState]) -> list[tuple[
             "JOIN zotero_items z ON z.id = a.zotero_item_id "
             "WHERE a.md5 IS NULL ORDER BY z.title")]))
 
+    checks.append(("alexandria_id shared by several notes (copied note?)", [
+        f"{i}  ({n} notes: {Path(p).name} …)" for i, n, p in q(
+            "SELECT alexandria_id, count(*), min(path) FROM notes "
+            "WHERE alexandria_id IS NOT NULL GROUP BY alexandria_id "
+            "HAVING count(*) > 1 ORDER BY alexandria_id")]))
+
+    checks.append(("alexandria_id that is not a valid ULID", [
+        f"{Path(p).name}  [{i}]" for p, i in q(
+            "SELECT path, alexandria_id FROM notes "
+            "WHERE alexandria_id IS NOT NULL ORDER BY path")
+        if not ledger.is_alexandria_id(i)]))
+
     checks.append(("Unfinished (pending) events", [
         f"{ts} {a} {ref or ''}" for ts, a, ref in q(
             "SELECT ts, action, ref FROM events WHERE state = 'pending' ORDER BY ts")]))
