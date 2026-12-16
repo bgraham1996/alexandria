@@ -154,6 +154,13 @@ class NoteIndex:
             return cands[0], "title"
         return None, ""
 
+    def siblings(self, note: Path) -> list[Path]:
+        """Every note of the same paper as ``note`` (itself included): the
+        notes sharing its DOI. (A title match is only made when it is unique,
+        so a note without a DOI has no siblings.)"""
+        doi = ledger.norm_doi(self.fm.get(note, {}).get("doi"))
+        return sorted(set(self.by_doi.get(doi, [])) | {note}) if doi else [note]
+
 
 # ---------------------------------------------------------------------------
 # Filing
@@ -230,8 +237,11 @@ class Filer:
         dest = unique_path(self.output_dir / pdf_filename(title, src.name))
         while dest.name in self._planned_names:
             dest = unique_path(dest.with_name(f"{dest.stem} (2){dest.suffix}"))
-        aid = fm.get("alexandria_id") if ledger.is_alexandria_id(
-            fm.get("alexandria_id")) else ledger.new_alexandria_id()
+        # One ID per paper: reuse the earliest one on any of its notes.
+        siblings = self.index.siblings(note) if note else []
+        aid = (ledger.earliest_alexandria_id(
+                   self.index.fm.get(p, {}).get("alexandria_id") for p in siblings)
+               or ledger.new_alexandria_id())
         if note:
             action = f"link to existing note {note.name} (matched by {how})"
             note_path = note
@@ -271,11 +281,20 @@ class Filer:
             if note:
                 text = note_path.read_text(encoding="utf-8")
                 fields = {"pdf": dest.name}
-                if not ledger.is_alexandria_id(fm.get("alexandria_id")):
+                if str(fm.get("alexandria_id") or "").strip() != aid:
                     fields["alexandria_id"] = aid
                 note_path.write_text(set_frontmatter_fields(text, fields), encoding="utf-8")
                 fm = {**fm, **fields}
                 log(f"  Linked existing note {note_path.name} (pdf, alexandria_id)")
+                for sib in siblings:
+                    sib_fm = self.index.fm.get(sib, {})
+                    if sib == note_path or str(sib_fm.get("alexandria_id") or "").strip() == aid:
+                        continue
+                    sib.write_text(set_frontmatter_fields(
+                        sib.read_text(encoding="utf-8"), {"alexandria_id": aid}),
+                        encoding="utf-8")
+                    self.index.fm[sib] = {**sib_fm, "alexandria_id": aid}
+                    log(f"  Gave {sib.name} the same alexandria_id")
             else:
                 note_path.parent.mkdir(parents=True, exist_ok=True)
                 note_path.write_text(

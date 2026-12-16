@@ -111,7 +111,7 @@ def lib(tmp_path):
     note(D, "🟥 Not Read", zotero_key="ID")
     # E: To Read, local only, no Zotero item              -> push (new item)
     (pdfs / f"{E}.pdf").write_bytes(b"%PDF e")
-    note(E, "🟪 To Read", doi="10.1/e", pdf=f"{E}.pdf")
+    note(E, "🟪 To Read", doi="10.1/e", pdf=f"{E}.pdf", zotero_key="GONE")  # stale key
     # F: Reading, Zotero item with no PDF, local copy     -> push (existing item)
     z.add_item("IF", F, "10.1/f")
     (pdfs / f"{F}.pdf").write_bytes(b"%PDF f")
@@ -166,7 +166,8 @@ def test_apply_carries_out_the_plan(lib):
     assert c_note["Reading Status"] == "🟥 Not Read" and c_note["zotero_key"] == "IC"
     assert db.is_alexandria_id(c_note["alexandria_id"])
 
-    assert z.created[0]["title"] == E and fm(notes, E)["zotero_key"] == "NEW1"
+    assert z.created[0]["title"] == E and fm(notes, E)["zotero_key"] == "NEW1"  # stale key replaced
+    assert fm(notes, F)["zotero_key"] == "IF"                 # a live key is kept
     assert any(k["data"].get("md5") == md5(b"%PDF f") for k in z.children("IF"))
 
     states = [tuple(r) for r in con.execute(

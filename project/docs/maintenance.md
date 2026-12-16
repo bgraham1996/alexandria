@@ -45,7 +45,7 @@ The report has three parts:
 | Cloud PDF with no byte-identical copy in Sorted-Papers | Nothing urgent. `sync` downloads it before archiving. |
 | PDF in Sorted-Papers matched to no paper | Usually a badly named file. Rename it to the paper's title, or add `pdf: "<file name>"` to the right note. |
 | PDF in Sorted-Papers with no note | Give it a note, e.g. move the PDF back to the inbox and run `import`. |
-| Note whose zotero_key is not in the library | The Zotero item was deleted or merged. Fix or remove the `zotero_key` line. |
+| Note whose zotero_key is not in the library | The Zotero item was deleted or merged. Fix or remove the `zotero_key` line; a `sync` that pushes or archives the paper replaces it with the current item's key. |
 | Note with a zotero_key but no PDF anywhere | Find the PDF and `import` it (it will link to that note). |
 | Several Zotero items for one paper | Duplicates in Zotero. Merge them in Zotero desktop. |
 | Several notes for one paper | Duplicate notes. Merge them, or keep both (they are handled together). |
@@ -53,7 +53,7 @@ The report has three parts:
 | Same PDF bytes at several paths | Duplicate files (often `… (2).pdf`). Delete the extra copy. |
 | Zotero PDF attachment with nothing stored | An upload that never finished. Re-download the PDF and `import` it. |
 | alexandria_id shared by different papers | A note was duplicated in Obsidian and then turned into another paper. Delete the `alexandria_id` line from the copy; the next import or sync gives it a new one. |
-| Notes for one paper have different alexandria_ids | Each paper has one ID, shared by all its notes. The next `sync` that touches the paper copies the earliest ID onto every note; or copy it by hand. |
+| Notes for one paper have different alexandria_ids | Each paper has one ID, shared by all its notes. The next `import` or `sync` that touches the paper copies the earliest ID onto every note; or copy it by hand. |
 | alexandria_id that is not a valid ULID | It was edited by hand. Delete the line and let Alexandria write a new one. |
 | Unfinished (pending) events | An `import` or `sync` was interrupted. Run `doctor --rebuild` and `sync` again; both are safe to repeat. |
 

@@ -97,6 +97,24 @@ def test_existing_alexandria_id_is_kept(env):
     assert filer.file(str(pdf), ITEM, log=quiet)["alexandria_id"] == aid
 
 
+def test_all_notes_of_the_paper_get_the_earliest_id(env):
+    filer, pdf, out, notes, con = env
+    early = db.new_alexandria_id(ms=1_600_000_000_000)
+    late = db.new_alexandria_id()
+    (notes / "a.md").write_text(f'---\ntitle: t\ndoi: 10.1/abc\nFileType: 📜 Paper\n'
+                                f'alexandria_id: "{late}"\n---\n')
+    (notes / "b.md").write_text(f'---\ntitle: t\ndoi: 10.1/ABC\nFileType: 📜 Paper\n'
+                                f'alexandria_id: "{early}"\n---\n')
+    (notes / "c.md").write_text('---\ntitle: t\ndoi: 10.1/abc\nFileType: 📜 Paper\n---\n# keep\n')
+    (notes / "other.md").write_text('---\ntitle: t\ndoi: 10.1/zzz\nFileType: 📜 Paper\n---\n')
+    r = filer.file(str(pdf), ITEM, log=quiet)
+    assert r["status"] == "linked" and r["alexandria_id"] == early
+    ids = {n: read_frontmatter((notes / n).read_text()).get("alexandria_id")
+           for n in ("a.md", "b.md", "c.md", "other.md")}
+    assert ids == {"a.md": early, "b.md": early, "c.md": early, "other.md": None}
+    assert (notes / "c.md").read_text().endswith("---\n# keep\n")
+
+
 def test_title_match_links_a_note_without_doi(env):
     filer, pdf, out, notes, con = env
     (notes / "x.md").write_text(f'---\ntitle: "{TITLE}"\nFileType: 📜 Paper\n---\n')
