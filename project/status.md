@@ -28,8 +28,9 @@ _Last updated: 2026-12-16_
 1. ~~Answer open questions 1–3~~. Decided on 2026-12-16 (questions 1–4; see
    [storage-tiering.md §8–9](design/storage-tiering.md#8-open-questions)).
 2. ~~Build phase 1~~. Done on 2026-12-16 (`alexandria/db.py`, `alexandria/doctor.py`).
-3. **Pick the `alexandria_id` format** (a short ULID is the proposal) and how
-   it is backfilled into existing notes. Phase 2 is the first phase that writes it.
+3. ~~Pick the `alexandria_id` format~~. A ULID, decided on 2026-12-16; the
+   generator is `alexandria.db.new_alexandria_id()`. Still to decide: how
+   existing notes get one. Phase 2 is the first phase that writes it.
 4. **Build phase 2:** `import` without Zotero (writes the note and `pdf:`,
    sets `🟥 Not Read`), and move the exporter off `export_state.json`.
 

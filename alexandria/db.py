@@ -22,7 +22,9 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import secrets
 import sqlite3
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -154,6 +156,38 @@ def norm_status(raw) -> str | None:
 def matchable_title(title) -> bool:
     key = norm_title(title)
     return len(key) >= 12 and not GENERIC_TITLE.search(key) and key != "untitled"
+
+
+# ---------------------------------------------------------------------------
+# alexandria_id: a ULID (decided 2026-12-16)
+# ---------------------------------------------------------------------------
+# 26 Crockford base32 characters: a 48-bit millisecond timestamp followed by
+# 80 random bits. Sorts by creation time, needs no coordination, and contains
+# no characters that YAML or Obsidian treat specially.
+
+CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+ULID_RE = re.compile(r"^[0-7][0-9A-HJKMNP-TV-Z]{25}$")
+
+
+def new_alexandria_id(ms: int | None = None) -> str:
+    """Return a new ULID; ``ms`` (Unix milliseconds) is for tests."""
+    ms = int(time.time() * 1000) if ms is None else ms
+    if not 0 <= ms < 1 << 48:
+        raise ValueError("timestamp out of ULID range")
+    n = (ms << 80) | secrets.randbits(80)
+    return "".join(CROCKFORD[(n >> (5 * i)) & 31] for i in reversed(range(26)))
+
+
+def is_alexandria_id(value) -> bool:
+    return isinstance(value, str) and bool(ULID_RE.match(value))
+
+
+def alexandria_id_time(value: str) -> datetime:
+    """Creation time encoded in an alexandria_id."""
+    n = 0
+    for ch in value:
+        n = n * 32 + CROCKFORD.index(ch)
+    return datetime.fromtimestamp((n >> 80) / 1000, timezone.utc)
 
 
 # ---------------------------------------------------------------------------
@@ -398,7 +432,9 @@ def link(zdata: ZoteroData, files: list[FileInfo], notes: list[NoteInfo],
         if frow and not frow["paper_id"]:
             frow["paper_id"], frow["matched_by"] = pid, "pdf-field"
         nrows.append({"id": len(nrows) + 1, "paper_id": pid, "path": str(n.path),
-                      "title": n.title, "alexandria_id": fm.get("alexandria_id"),
+                      "title": n.title,
+                      "alexandria_id": (str(fm["alexandria_id"]).strip()
+                                        if fm.get("alexandria_id") else None),
                       "doi": doi, "zotero_key": zkey, "pdf": fm.get("pdf"),
                       "status": norm_status(fm.get("Reading Status")),
                       "matched_by": how})
