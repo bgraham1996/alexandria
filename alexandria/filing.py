@@ -79,11 +79,13 @@ def find_identical_pdf(pdf: Path, folder: Path) -> Path | None:
 # Frontmatter editing
 # ---------------------------------------------------------------------------
 
-def set_frontmatter_fields(text: str, fields: dict[str, str]) -> str:
-    """Set top-level frontmatter keys to quoted string values.
+def set_frontmatter_fields(text: str, fields: dict[str, str], quote: bool = True) -> str:
+    """Set top-level frontmatter keys to string values.
 
     An existing ``key:`` line is replaced; a missing key is added just before
     the closing ``---``. Everything else in the note is left byte-for-byte.
+    ``quote=False`` writes the value bare, matching the vault's own style for
+    plain values such as ``Reading Status: 🟪 To Read``.
     """
     m = ledger.FRONTMATTER.match(text)
     if not m:
@@ -91,7 +93,8 @@ def set_frontmatter_fields(text: str, fields: dict[str, str]) -> str:
     block = m.group(1)
     lines = block.split("\n")
     for key, value in fields.items():
-        line = f"{key}: {json.dumps(value, ensure_ascii=False)}"
+        shown = json.dumps(value, ensure_ascii=False) if quote else value
+        line = f"{key}: {shown}"
         pat = re.compile(rf"^{re.escape(key)}:")
         idx = next((i for i, l in enumerate(lines) if pat.match(l)), None)
         if idx is None:

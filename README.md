@@ -119,6 +119,19 @@ count, with buttons (or keys `i`/`e`/`l`) to run import, export, or the full
 library pipeline — output streams into a log pane. Toggle **Dry run** to preview
 without writing.
 
+Press `p` (or **Papers**) for the paper picker: every paper with a PDF, its
+reading status, whether it is in the Zotero cloud, and what `sync` would do.
+
+| Key | Action |
+|---|---|
+| `1` `2` `3` `4` (`5`) | Set Not Read / To Read / Reading / Read (Note Read) in all the paper's notes |
+| `/` | Filter by title words (Enter returns to the list) |
+| `f` | Cycle the view: all → changes → cloud → local |
+| `s` | `sync` dry run |
+| `A` | Apply `sync`, after a confirmation dialog |
+| `R` | Rebuild the ledger |
+| `Esc` | Back |
+
 ## Layout
 
 ```
@@ -134,6 +147,7 @@ alexandria/
   db.py         # SQLite ledger: scanners, linker, `alexandria db`
   doctor.py     # drift report + sync plan, `alexandria doctor`
   sync.py       # push / archive cloud PDFs behind safety gates, `alexandria sync`
+  picker.py     # logic behind the TUI's Papers screen (status changes, filters)
 ```
 
 This project was consolidated from standalone scripts that previously lived in
