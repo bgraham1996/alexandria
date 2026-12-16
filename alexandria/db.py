@@ -182,6 +182,13 @@ def is_alexandria_id(value) -> bool:
     return isinstance(value, str) and bool(ULID_RE.match(value))
 
 
+def earliest_alexandria_id(values) -> str | None:
+    """The earliest valid ID among ``values`` (ULIDs sort by creation time).
+    A paper's notes should all carry this one."""
+    ids = sorted(str(v).strip() for v in values if is_alexandria_id(v))
+    return ids[0] if ids else None
+
+
 def alexandria_id_time(value: str) -> datetime:
     """Creation time encoded in an alexandria_id."""
     n = 0

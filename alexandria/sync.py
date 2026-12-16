@@ -89,15 +89,15 @@ class Syncer:
     def paper_id(self, s: doctor.PaperState) -> str:
         """The paper's one ``alexandria_id``: the earliest valid ID already on
         any of its notes (ULIDs sort by creation time), else a new one."""
-        ids = sorted(str(fm.get("alexandria_id")).strip()
-                     for fm in (self._read_fm(p)[1] for p in s.note_paths)
-                     if ledger.is_alexandria_id(fm.get("alexandria_id")))
-        return ids[0] if ids else ledger.new_alexandria_id()
+        return (ledger.earliest_alexandria_id(
+                    self._read_fm(p)[1].get("alexandria_id") for p in s.note_paths)
+                or ledger.new_alexandria_id())
 
     def write_links(self, s: doctor.PaperState, pdf: str, zotero_key: str | None) -> None:
         """Make every note of the paper carry ``pdf:``, ``zotero_key`` and the
-        paper's ``alexandria_id``. Existing valid ``pdf:``/``zotero_key`` values
-        are kept; all notes of the paper end up with the same ID."""
+        paper's ``alexandria_id``. An existing ``pdf:`` that resolves and a
+        ``zotero_key`` that is still one of the paper's Zotero items are kept
+        (a key whose item is gone is replaced); all notes end up with one ID."""
         aid = self.paper_id(s)
         for p in s.note_paths:
             text, fm = self._read_fm(p)
@@ -105,7 +105,8 @@ class Syncer:
             cur = fm.get("pdf")
             if not cur or not (self.pdf_dir / Path(str(cur)).name).exists():
                 fields["pdf"] = pdf
-            if zotero_key and not fm.get("zotero_key"):
+            cur_key = str(fm.get("zotero_key") or "").strip()
+            if zotero_key and cur_key != zotero_key and cur_key not in s.item_keys:
                 fields["zotero_key"] = zotero_key
             if str(fm.get("alexandria_id") or "").strip() != aid:
                 fields["alexandria_id"] = aid
