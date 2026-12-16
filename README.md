@@ -2,14 +2,20 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) ![Python](https://img.shields.io/badge/python-3.13-blue.svg) ![uv](https://img.shields.io/badge/managed%20with-uv-6340ac.svg)
 
-A two-stage research-paper pipeline between **Zotero** and **Obsidian**, exposed
-as a single `alexandria` command with a CLI and a Textual TUI.
+A research-paper library manager across a local PDF folder, **Obsidian** and
+**Zotero**, exposed as a single `alexandria` command with a CLI and a Textual
+TUI. Every PDF lives in a local folder (Sorted-Papers) with one Obsidian note per
+paper. Zotero's small cloud storage holds only the papers you are reading,
+driven by each note's reading status.
 
 1. **Import** — scan a folder of PDFs, detect which are research papers
    (heuristic confidence score), extract DOI / arXiv / title, look up full
-   metadata via CrossRef / OpenAlex, create a Zotero item, attach the PDF, and
-   move the renamed PDF into a sorted folder.
-2. **Export** — pull Zotero items carrying a tag (default `obs`) and write an
+   metadata via CrossRef / OpenAlex, move the PDF into Sorted-Papers renamed to
+   its title, and write (or link) its Obsidian note. Nothing goes to Zotero.
+2. **Sync** — upload the PDFs of papers marked To Read / Reading to Zotero, and
+   remove the cloud copy of everything else (the local copy stays), behind live
+   safety checks. `alexandria doctor` shows what it would do first.
+3. **Export** — pull Zotero items carrying a tag (default `obs`) and write an
    Obsidian markdown note for each (YAML frontmatter, Zotero / Advanced-URI
    buttons, Dataview reading-notes block). Already-exported items are tracked in
    the export state so re-runs don't duplicate notes.
