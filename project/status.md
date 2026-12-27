@@ -1,6 +1,6 @@
 # Alexandria — status and open items
 
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-27_
 
 ## Where things stand
 
@@ -83,8 +83,13 @@ _Last updated: 2026-12-16_
    that still count against the quota, and each has a copy in Sorted-Papers.
    Merge or delete the 2 extra "Lineage priming" items (`VICLHI3F`,
    `UXQBM2CS`); the note uses the final version (`GRGP8FRU`).
-10. **Later:** annotation export (Q5), which is what unblocks the annotated
-   papers staying in the cloud.
+10. **Annotation export (Q5):** design proposed on 2026-12-27 in
+   [annotation-export.md](design/annotation-export.md). Three decisions (D2,
+   D5, D6) are waiting on you; nothing is built. It is what unblocks the
+   annotated papers staying in the cloud.
+11. **In Zotero desktop (yours):** 3 annotated PDFs have no parent item
+   (`BF297TV7`, `YVP9DJFA`, `22U8QCIZ`), so alexandria can't see them. Use
+   "Create Parent Item" on each.
 
 Run `alexandria doctor --rebuild` any time to see the current state.
 
