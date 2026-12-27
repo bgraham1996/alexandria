@@ -6,6 +6,7 @@ Every command has `--help`. "Dry run" means nothing is changed.
 |---|---|---|
 | [`import`](#import) | File new PDFs and write notes | Yes (`--dry-run` to preview) |
 | [`sync`](#sync) | Upload To Read papers, archive finished ones | Only with `--apply` |
+| [`annotations`](#annotations) | Save Zotero highlights beside your notes | Only with `--apply` |
 | [`doctor`](#doctor) | Report on the library and what sync would do | No |
 | [`db`](#db) | Build or locate the ledger | Only the ledger file |
 | [`tui`](#tui) | Terminal UI with the Papers screen | Yes, when you act |
@@ -60,6 +61,35 @@ See [what sync does](reading-workflow.md#what-sync-does-in-full).
 
 Exit code 1 if any paper was skipped by a safety check or the run stopped on an
 error.
+
+## annotations
+
+```
+alexandria annotations [--apply] [--limit N] [--no-rebuild] [--db FILE]
+```
+
+Saves the highlights and comments you made in Zotero. **Dry run unless
+`--apply`**, and it never changes anything in Zotero. For each annotated paper
+it writes:
+
+- `<note name> - Highlights.md` beside the paper's note, in page order;
+- a link to it at the end of the note (once);
+- a complete raw copy in `Sorted-Papers/.annotations/`. Keep it: the Highlights
+  file is generated from it.
+
+Run it again whenever you like; only papers whose highlights changed are
+rewritten. **Don't edit a Highlights file**, because your changes would be
+overwritten. Put your own thoughts in the paper's note or a reading note. You can
+link to a single highlight, e.g. `[[… - Highlights#^VP23XS4A]]`.
+
+| Option | |
+|---|---|
+| `--apply` | Actually write the files |
+| `--limit N` | Export at most N papers. Good for a first run. |
+| `--no-rebuild` | Use the ledger as it is (normally rebuilt first) |
+| `--db FILE` | Use another ledger file |
+
+Exit code 1 if a paper was skipped or a raw copy couldn't be read.
 
 ## doctor
 

@@ -118,6 +118,13 @@ If a check fails, that paper is skipped. The note gets `pdf:` /
 `zotero_key` / `alexandria_id` first, so the link survives the delete. Use
 `--only archive|push` and `--limit N` to go a few papers at a time.
 
+### Annotations
+
+`alexandria annotations` saves the highlights and comments made in Zotero as a
+`… - Highlights.md` file beside each paper's note, with a raw JSON copy in
+`Sorted-Papers/.annotations/`. It is a **dry run unless `--apply`** and never
+writes to Zotero. See `project/design/annotation-export.md`.
+
 ### TUI
 
 `alexandria tui` opens a dashboard showing the resolved configuration and PDF

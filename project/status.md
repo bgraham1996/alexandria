@@ -21,7 +21,7 @@ _Last updated: 2026-12-27_
     give every note of a paper the earliest existing ID; `sync` replaces a
     `zotero_key` whose item is gone. `doctor` flags notes of one paper with
     different IDs.
-  - `uv run pytest` passes 81/81, all offline (`sync` is tested against a
+  - `uv run pytest` passes 106/106, all offline (`sync` is tested against a
     fake Zotero, the TUI through Textual's headless pilot).
   - **User docs** are in [`docs/`](docs/README.md).
 - **First live `doctor` run (2026-12-16):** of 208 cloud PDFs, 163 could be
@@ -83,13 +83,16 @@ _Last updated: 2026-12-27_
    that still count against the quota, and each has a copy in Sorted-Papers.
    Merge or delete the 2 extra "Lineage priming" items (`VICLHI3F`,
    `UXQBM2CS`); the note uses the final version (`GRGP8FRU`).
-10. **Annotation export (Q5):** design proposed on 2026-12-27 in
-   [annotation-export.md](design/annotation-export.md). Three decisions (D2,
-   D5, D6) are waiting on you; nothing is built. It is what unblocks the
-   annotated papers staying in the cloud.
-11. **In Zotero desktop (yours):** 3 annotated PDFs have no parent item
-   (`BF297TV7`, `YVP9DJFA`, `22U8QCIZ`), so alexandria can't see them. Use
-   "Create Parent Item" on each.
+10. **Annotation export (Q5):** agreed, and phase 1 built, on 2026-12-27
+   ([annotation-export.md](design/annotation-export.md)).
+   `alexandria annotations` saves highlights beside the notes. Next:
+   - the first real run, `alexandria annotations --apply` (10 papers, 257
+     annotations; only dry-run so far);
+   - phase 2: let `sync` archive a paper once its highlights are exported.
+     Until then annotated papers stay in the cloud.
+11. **In Zotero desktop (yours):** 7 PDFs have no parent item, so alexandria
+   doesn't track them (`doctor` lists them). Three are annotated:
+   `BF297TV7`, `YVP9DJFA`, `22U8QCIZ`. Use "Create Parent Item" on each.
 
 Run `alexandria doctor --rebuild` any time to see the current state.
 

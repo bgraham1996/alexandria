@@ -1,6 +1,6 @@
 # Annotation export: get highlights out of Zotero so read papers can leave the cloud
 
-- **Status:** Proposed 2026-12-27 (draft; D2, D5 and D6 need your call). Nothing is built.
+- **Status:** Agreed 2026-12-27; phase 1 (export) built 2026-12-27 (`alexandria/annotations.py`). Phase 2 (archive) and the first real export are still to do.
 - **Created:** 2026-12-27
 - **Builds on:** [storage-tiering.md](storage-tiering.md) §5 and open question 5
 - **Project status and open items:** [../status.md](../status.md)
@@ -84,7 +84,7 @@ the PDFs it describes, so one backup covers both. `scan_files` only picks up
 `.pdf` files and ignores it. It should not live in the SQLite ledger, which must
 never be the only copy of anything (storage-tiering §4.1).
 
-### D2: Where the readable highlights go (**needs your call**)
+### D2: Where the readable highlights go → **a separate Highlights file** (decided 2026-12-27)
 
 - **a) A separate file per paper**, `Papers/<note name> - Highlights.md`, linked
   from the paper's note(s). *Recommended.*
@@ -138,7 +138,7 @@ The MD5 and reading-status gates stay as they are. Children must be read with
 `zot.everything(...)`: a single request returns at most 100, and the largest
 paper already has 60.
 
-### D5: How the cloud copy of an annotated paper is removed (**needs your call**)
+### D5: How the cloud copy of an annotated paper is removed → **Zotero trash** (decided 2026-12-27)
 
 The gate in D4 leaves a gap between the check and the delete, and Zotero won't
 catch a highlight that lands in it (section 2, item 3).
@@ -158,7 +158,7 @@ Unannotated papers have the same gap today, but a much smaller loss. If you pick
 No option can see highlights the iPad hasn't synced yet. The user docs should
 say: open Zotero on the iPad and let it sync before marking a paper Read.
 
-### D6: What triggers it (**needs your call**)
+### D6: What triggers it → **a standalone command plus a step in `sync`** (decided 2026-12-27)
 
 - **a) A standalone command plus a step in `sync`.** *Recommended.*
   `alexandria annotations` (dry run unless `--apply`) exports every annotated
@@ -218,8 +218,45 @@ throwaway test attachment and your approval, and hasn't been tried.
 
 ## 6. Open questions
 
-1. **D2:** separate Highlights file (a, recommended), section in the note (b), or
-   ReadingNote (c)?
-2. **D5:** Zotero trash (a, recommended) or conditional delete (b)?
-3. **D6:** export as part of `sync` as well (a, recommended), or only by the
-   standalone command (b)?
+All answered on 2026-12-27: the recommended option (a) for each.
+
+1. ~~**D2:** separate Highlights file (a), section in the note (b), or
+   ReadingNote (c)?~~ → **a**
+2. ~~**D5:** Zotero trash (a) or conditional delete (b)?~~ → **a**
+3. ~~**D6:** export as part of `sync` as well (a), or only by the
+   standalone command (b)?~~ → **a**
+
+## 7. As built: phase 1 (2026-12-27)
+
+`alexandria/annotations.py`, the `alexandria annotations` command,
+`tests/test_annotations.py`. It never writes to Zotero. `sync` is unchanged:
+annotated papers still stay in the cloud until phase 2.
+
+What the design didn't spell out, or where the build differs:
+
+- **Every annotation gets an Obsidian block ID**, its Zotero key (`^VP23XS4A`).
+  A single highlight can be linked (`[[… - Highlights#^VP23XS4A]]`), and phase 2
+  can check gate 3 of D4 by looking for the IDs.
+- **Highlights files are found by content, not name.** Their frontmatter lists
+  the records they were built from (`zotero_attachments`), so renaming one in
+  Obsidian doesn't create a second. An unrelated file that already has the name
+  is never overwritten; the new file becomes `… - Highlights (2).md`.
+- **A lost record can't erase highlights.** If a record a file was built from is
+  missing or unreadable, that paper is skipped and its file left as it is.
+- **Records link to papers** by attachment key, then item key, `alexandria_id`
+  and DOI. Phase 1 doesn't add an `alexandria_id` to notes that lack one; the
+  record picks it up on a later export.
+- **The note edit is append-only:** a `## Highlights` heading and the link, at
+  the end of every note of the paper.
+- **A paper with no note** gets its raw record only.
+- Standalone PDFs are in a new derived ledger table, `standalone_pdfs`, and in
+  `doctor` as "Zotero PDF with no parent item".
+
+### Findings (2026-12-27)
+
+- Live dry run: 10 papers, 257 annotations to export. Applied to copies of the
+  notes, all 257 came through, the notes were only appended to, and a second run
+  changed nothing. **It has not been applied to the real vault.**
+- There are 7 standalone PDFs, not 3. The other 4 have no annotations.
+- Highlights from scanned PDFs carry the scan's OCR errors, and page labels are
+  Zotero's: one in the Nietzsche paper says "1" on the page labelled 76.

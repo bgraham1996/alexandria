@@ -85,8 +85,16 @@ Set `🟨 Reading` if you like; it behaves like To Read.
 
 > **Highlights live in Zotero, not in the PDF.** A paper with annotations is
 > never removed from the cloud, because that would delete your highlights. It
-> stays there even after you mark it Read, until annotation export is
-> available. `doctor` lists these papers.
+> stays there even after you mark it Read; `doctor` lists these papers.
+
+To get your highlights into the vault, let the iPad app sync, then run:
+
+```bash
+alexandria annotations            # dry run
+alexandria annotations --apply    # writes "<note name> - Highlights.md"
+```
+
+See [the command reference](commands.md#annotations).
 
 ## 4. Finish: set `🟩 Read`, then sync
 
