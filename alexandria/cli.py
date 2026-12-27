@@ -11,6 +11,7 @@ Textual TUI. Each subcommand keeps its own argparse parser, so
     alexandria db {rebuild,path}                  # the SQLite ledger
     alexandria doctor [--rebuild] [--quota]       # drift + sync plan, read-only
     alexandria sync [--apply] [--only ...] [--limit N]  # cloud push/archive
+    alexandria annotations [--apply] [--limit N]  # save Zotero highlights locally
     alexandria tui
     alexandria config {path,init,edit}
 """
@@ -37,6 +38,7 @@ commands:
   doctor     Report drift and what `sync` would change (read-only)
   sync       Push To Read papers to Zotero storage, archive the rest (dry run
              unless --apply)
+  annotations  Save Zotero highlights beside your notes (dry run unless --apply)
   tui        Launch the interactive terminal UI
   config     Show or initialise the config files
 
@@ -163,6 +165,9 @@ def main():
     if command == "sync":
         from alexandria import sync
         return _run(sync.main, rest)
+    if command == "annotations":
+        from alexandria import annotations
+        return _run(annotations.main, rest)
     if command == "doctor":
         from alexandria import doctor
         return _run(doctor.main, rest)

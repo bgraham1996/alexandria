@@ -196,6 +196,11 @@ def drift(con: sqlite3.Connection, states: dict[int, PaperState]) -> list[tuple[
             "JOIN zotero_items z ON z.id = a.zotero_item_id "
             "WHERE a.md5 IS NULL ORDER BY z.title")]))
 
+    checks.append(("Zotero PDF with no parent item (not tracked)", [
+        f"{t}  [{k}]" + (f"  {n} annotations" if n else "") for k, t, n in q(
+            "SELECT attachment_key, title, annotation_count FROM standalone_pdfs "
+            "ORDER BY title")]))
+
     checks.append(("alexandria_id shared by different papers (copied note?)", [
         f"{i}  ({n} papers: {Path(p).name} …)" for i, n, p in q(
             "SELECT alexandria_id, count(DISTINCT paper_id), min(path) FROM notes "

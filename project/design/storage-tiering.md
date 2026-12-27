@@ -326,7 +326,8 @@ Questions 1–4 were decided on 2026-12-16 (see section 9).
 4. ~~**What triggers `sync`**~~ → **Decided:** manual (`alexandria sync`) and
    the TUI picker only; `import`/`library` never run it.
 5. **Annotation export** (section 5): format and where it lands in the note.
-   *Open, deferred.* It is what eventually unblocks the 11 annotated PDFs.
+   *Open; design proposed 2026-12-27 in [annotation-export.md](annotation-export.md).*
+   It is what eventually unblocks the annotated PDFs.
 6. ~~**Notes for the 95 (new, from Q1)**~~ → **Done in phase 3:** `sync`
    builds them with the exporter's `build_note` from the Zotero item, just
    before archiving. Only 6 papers need one now (see section 6).

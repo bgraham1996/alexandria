@@ -67,6 +67,12 @@ CREATE TABLE IF NOT EXISTS attachments (    -- PDF attachments of those items
   annotation_count INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS standalone_pdfs (  -- PDFs with no parent item: no paper
+  attachment_key   TEXT PRIMARY KEY,
+  title            TEXT,
+  annotation_count INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS files (          -- PDFs in Sorted-Papers
   id       INTEGER PRIMARY KEY,
   paper_id INTEGER REFERENCES papers(id),   -- NULL: unmatched
@@ -101,7 +107,7 @@ CREATE TABLE IF NOT EXISTS events (         -- append-only history; survives reb
 );
 """
 
-DERIVED_TABLES = ("notes", "files", "attachments", "zotero_items", "papers")
+DERIVED_TABLES = ("standalone_pdfs", "notes", "files", "attachments", "zotero_items", "papers")
 
 # Reading-status vocabulary (vault: Infrastructure/Vault Structure.md).
 STATUS_NOT_READ = "not read"
@@ -225,6 +231,7 @@ class ZoteroData:
     items: list[dict]                       # top-level item ``data`` dicts
     attachments: list[dict]                 # attachment ``data`` dicts
     annotation_counts: dict[str, int]       # attachment key -> annotations
+    standalone: list[dict] = field(default_factory=list)  # PDFs with no parent item
 
 
 def hash_file(path: Path) -> tuple[str, str]:
@@ -292,7 +299,7 @@ def scan_notes(folder: Path) -> tuple[list[NoteInfo], int]:
 def fetch_zotero(zot) -> ZoteroData:
     """Read the whole library (GET requests only)."""
     everything = zot.everything(zot.items())
-    items, attachments, counts = [], [], {}
+    items, attachments, standalone, counts = [], [], [], {}
     for it in everything:
         d = it.get("data", {})
         if d.get("deleted"):
@@ -303,11 +310,11 @@ def fetch_zotero(zot) -> ZoteroData:
             if parent:
                 counts[parent] = counts.get(parent, 0) + 1
         elif kind == "attachment":
-            if d.get("parentItem") and d.get("contentType") == "application/pdf":
-                attachments.append(d)
+            if d.get("contentType") == "application/pdf":
+                (attachments if d.get("parentItem") else standalone).append(d)
         elif kind != "note":
             items.append(d)
-    return ZoteroData(items, attachments, counts)
+    return ZoteroData(items, attachments, counts, standalone)
 
 
 def load_exported_keys(state_file: Path = STATE_FILE) -> set[str]:
@@ -328,6 +335,7 @@ class Linked:
     attachments: list[dict]
     files: list[dict]
     notes: list[dict]
+    standalone: list[dict] = field(default_factory=list)
 
 
 def link(zdata: ZoteroData, files: list[FileInfo], notes: list[NoteInfo],
@@ -465,7 +473,11 @@ def link(zdata: ZoteroData, files: list[FileInfo], notes: list[NoteInfo],
         if r["paper_id"] is None and r["sha256"] in by_sha:
             r["paper_id"], r["matched_by"] = by_sha[r["sha256"]], "same-bytes"
 
-    return Linked(papers, items, atts, frows, nrows)
+    standalone = [{"attachment_key": d["key"],
+                   "title": d.get("title") or d.get("filename"),
+                   "annotation_count": zdata.annotation_counts.get(d["key"], 0)}
+                  for d in zdata.standalone]
+    return Linked(papers, items, atts, frows, nrows, standalone)
 
 
 # ---------------------------------------------------------------------------
@@ -516,7 +528,8 @@ def write_linked(con: sqlite3.Connection, linked: Linked, info: dict) -> None:
             con.execute(f"DELETE FROM {t}")
         for table, rows in (("papers", linked.papers), ("zotero_items", linked.items),
                             ("attachments", linked.attachments),
-                            ("files", linked.files), ("notes", linked.notes)):
+                            ("files", linked.files), ("notes", linked.notes),
+                            ("standalone_pdfs", linked.standalone)):
             if rows:
                 cols = list(rows[0])
                 con.executemany(
