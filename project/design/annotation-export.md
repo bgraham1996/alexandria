@@ -1,6 +1,6 @@
 # Annotation export: get highlights out of Zotero so read papers can leave the cloud
 
-- **Status:** Agreed 2026-12-27; phase 1 (export) built 2026-12-27 (`alexandria/annotations.py`). Phase 2 (archive) and the first real export are still to do.
+- **Status:** Agreed 2026-12-27; phase 1 (export) built and run 2026-12-27 (`alexandria/annotations.py`), phase 2 (archive) built 2026-12-28 (`alexandria/sync.py`). The first real archive is still to do.
 - **Created:** 2026-12-27
 - **Builds on:** [storage-tiering.md](storage-tiering.md) §5 and open question 5
 - **Project status and open items:** [../status.md](../status.md)
@@ -256,7 +256,41 @@ What the design didn't spell out, or where the build differs:
 
 - Live dry run: 10 papers, 257 annotations to export. Applied to copies of the
   notes, all 257 came through, the notes were only appended to, and a second run
-  changed nothing. **It has not been applied to the real vault.**
+  changed nothing. The real run, later the same day, gave the same result.
 - There are 7 standalone PDFs, not 3. The other 4 have no annotations.
 - Highlights from scanned PDFs carry the scan's OCR errors, and page labels are
   Zotero's: one in the Nietzsche paper says "1" on the page labelled 76.
+
+## 8. Trash test on the live library (2026-12-28)
+
+Run with approval on a dummy PDF, which was then deleted. No other item changed.
+
+| Question | Result |
+|---|---|
+| Does annotating change the attachment's version? | No, as section 2 suspected |
+| Is trashing refused if a highlight arrived after the version was read? | **No, it is accepted** |
+| Are the file and annotations kept in the trash? | Yes, both readable |
+| Does restoring bring them back? | Yes: same file, highlight fields identical |
+| Are annotations of a trashed PDF still listed as live? | **Yes**, without a `deleted` flag |
+| Does the API accept a new annotation on an attachment? | Yes, so restoring highlights to a re-uploaded PDF (section 5) looks feasible |
+
+## 9. As built: phase 2 (2026-12-28)
+
+In `alexandria/sync.py`, with the gate in `Exporter.verify`
+(`alexandria/annotations.py`). Tests in `tests/test_sync.py`.
+
+- **Plan categories:** `keep_annotated` became `archive_annotated`, with steps
+  copy (only if needed), annotations, archive. `no_note_annotated` now also
+  creates a note and archives, because export exists.
+- **The gate reads the files on disk**, not the exporter's memory: the raw record
+  has every live annotation at its current version, the Highlights file has
+  every block ID, and every note links to it.
+- **Added after the test: check again after trashing.** Since Zotero doesn't
+  refuse a late highlight, `sync` re-runs the gate once the PDF is in the trash.
+  If anything changed it restores the PDF and skips the paper; the next run
+  exports the new highlight and archives it.
+- **A highlight that reaches a trashed PDF later** (an iPad that was offline) is
+  still picked up by `alexandria annotations`, through the paper's record.
+- An unannotated PDF is still deleted outright, as before.
+- `importer._pdf_stored` and `_attach_pdf` now ignore trashed attachments, so an
+  old copy in the trash can't be mistaken for a finished upload.

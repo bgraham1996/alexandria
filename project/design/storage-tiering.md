@@ -179,6 +179,9 @@ Highlights made in the Zotero iPad app are stored in Zotero's database as
 children of the attachment, **not** in the PDF. Deleting the attachment deletes
 them, and API deletes skip the trash.
 
+*(Superseded 2026-12-28: `sync` exports annotations, then archives; see
+[annotation-export.md](annotation-export.md).)*
+
 Decision for v1: **`sync` never deletes an attachment that has annotations.**
 Such papers stay in the cloud and `doctor` lists them. Exporting annotations into
 the Obsidian note (text, comment, page) before archiving is deferred; it needs
@@ -326,8 +329,8 @@ Questions 1–4 were decided on 2026-12-16 (see section 9).
 4. ~~**What triggers `sync`**~~ → **Decided:** manual (`alexandria sync`) and
    the TUI picker only; `import`/`library` never run it.
 5. **Annotation export** (section 5): format and where it lands in the note.
-   *Open; design proposed 2026-12-27 in [annotation-export.md](annotation-export.md).*
-   It is what eventually unblocks the annotated PDFs.
+   *Built 2026-12-27/28, see [annotation-export.md](annotation-export.md).*
+   `sync` now archives annotated PDFs after exporting them.
 6. ~~**Notes for the 95 (new, from Q1)**~~ → **Done in phase 3:** `sync`
    builds them with the exporter's `build_note` from the Zotero item, just
    before archiving. Only 6 papers need one now (see section 6).

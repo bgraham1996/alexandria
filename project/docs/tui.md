@@ -32,7 +32,7 @@ Zotero cloud:
 | Status | The reading status from its note(s). Several values mean the notes disagree. `(no note)` if it has none. |
 | Cloud | `☁` if the PDF is in Zotero's cloud storage; `✎3` = 3 annotations |
 | Local | `✓` if the PDF is in Sorted-Papers |
-| Sync would | What `alexandria sync` would do: `↑ push`, `↓ archive`, `↓ copy+archive`, `☁ stays`, `✎ stays (annotated)`, … |
+| Sync would | What `alexandria sync` would do: `↑ push`, `↓ archive`, `↓ copy+archive`, `↓ export+archive` (annotated), `☁ stays`, … |
 | Title | The paper's title |
 
 The line at the top gives totals ("… in cloud · sync would push 1, archive 12"),

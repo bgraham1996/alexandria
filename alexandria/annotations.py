@@ -1,6 +1,6 @@
 """``alexandria annotations``: save Zotero highlights and comments locally.
 
-Phase 1 of ``project/design/annotation-export.md``. Annotations made in the
+See ``project/design/annotation-export.md``. Annotations made in the
 Zotero iPad app exist only in Zotero's database. For every annotated paper this
 writes, in this order:
 
@@ -15,6 +15,9 @@ writes, in this order:
 ``--apply``. Files whose content would not change are left alone. Records are
 never deleted, and a Highlights file is not regenerated when a record it was
 built from is missing or unreadable.
+
+``sync`` runs the same export before it archives an annotated paper, and uses
+:meth:`Exporter.verify` as the gate for removing the cloud copy.
 """
 
 from __future__ import annotations
@@ -160,7 +163,10 @@ def read_record(path: Path) -> dict:
 
 
 def fetch_annotations(zot) -> dict[str, list[dict]]:
-    """Attachment key -> its live annotations (GET requests only, all pages)."""
+    """Attachment key -> its live annotations (GET requests only, all pages).
+
+    Zotero also lists the annotations of an attachment that is in its trash.
+    They are kept: a highlight the iPad synced late is still worth saving."""
     out = defaultdict(list)
     for a in zot.everything(zot.items(itemType="annotation")):
         d = a["data"]
@@ -200,10 +206,8 @@ class Exporter:
                 for key in fm.get(SOURCES) or []:
                     self.files.setdefault(str(key), p)
 
-    def group(self, live: dict[str, list[dict]]) -> tuple[list, dict]:
-        """([(paper, live annotations by attachment, its saved records)],
-        live annotations that belong to no paper in the ledger)."""
-        states = doctor.load_states(self.con)
+    def assign(self, states: dict) -> tuple[dict, dict]:
+        """(attachment key -> paper id, record key -> paper id or None)."""
         by_att, by_item, by_doi, by_aid = {}, {}, {}, {}
         for pid, s in states.items():
             by_att.update((k, pid) for k in s.att_item)
@@ -213,17 +217,27 @@ class Exporter:
         for r in self.con.execute("SELECT paper_id, alexandria_id FROM notes "
                                   "WHERE alexandria_id IS NOT NULL ORDER BY id"):
             by_aid.setdefault(r["alexandria_id"], r["paper_id"])
+        return by_att, {key: (by_att.get(key) or by_item.get(r.get("item_key"))
+                              or by_aid.get(r.get("alexandria_id"))
+                              or by_doi.get(r.get("doi")))
+                        for key, r in self.records.items()}
 
+    def group(self, live: dict[str, list[dict]]) -> tuple[list, dict]:
+        """([(paper, live annotations by attachment, its saved records)],
+        live annotations that belong to no paper in the ledger)."""
+        states = doctor.load_states(self.con)
+        by_att, by_record = self.assign(states)
         papers = defaultdict(lambda: ({}, {}))
         orphans = {}
         for key, anns in live.items():
-            if key in by_att:
-                papers[by_att[key]][0][key] = anns
+            # An archived PDF in the Zotero trash is known by its record only.
+            pid = by_att.get(key) or by_record.get(key)
+            if pid:
+                papers[pid][0][key] = anns
             else:
                 orphans[key] = anns
         for key, r in self.records.items():
-            pid = (by_att.get(key) or by_item.get(r.get("item_key"))
-                   or by_aid.get(r.get("alexandria_id")) or by_doi.get(r.get("doi")))
+            pid = by_record[key]
             if pid:
                 papers[pid][1][key] = r
             else:
@@ -231,20 +245,53 @@ class Exporter:
         out = [(states[pid], *pair) for pid, pair in papers.items()]
         return sorted(out, key=lambda x: x[0].title.lower()), orphans
 
-    def _record(self, s, key: str, anns: list[dict], aid: str | None) -> dict:
+    def saved_for(self, s) -> dict[str, dict]:
+        """One paper's saved records (``s`` as loaded from the ledger)."""
+        _, by_record = self.assign(doctor.load_states(self.con))
+        return {k: r for k, r in self.records.items() if by_record[k] == s.id}
+
+    def verify(self, s, key: str, children: list[dict]) -> None:
+        """Raise Skipped unless every live child of attachment ``key`` is safely
+        exported, judged from the files on disk rather than from memory."""
+        for c in children:
+            kind = c["data"].get("annotationType")
+            if c["data"].get("itemType") != "annotation" or kind not in EXPORTABLE:
+                raise Skipped(f"attachment {key} has a child that can't be exported "
+                              f"({kind or c['data'].get('itemType')})")
+        try:
+            saved = versions(read_record(self.record_dir / f"{key}.json")["annotations"])
+        except ValueError as e:
+            raise Skipped(str(e)) from e
+        if saved != versions(children):
+            raise Skipped(f"attachment {key} has annotations that changed since the export")
+        path = self.files.get(key)
+        if not path or not path.is_file():
+            raise Skipped(f"no Highlights file for attachment {key}")
+        text = path.read_text(encoding="utf-8")
+        ids = set(re.findall(r"\^(\w+)$", text, re.M))
+        if not set(saved) <= ids:
+            raise Skipped(f"{path.name} is missing {len(set(saved) - ids)} annotation(s)")
+        for p in s.note_paths:
+            if f"[[{path.stem}]]" not in Path(p).read_text(encoding="utf-8"):
+                raise Skipped(f"{Path(p).name} does not link to {path.name}")
+
+    def _record(self, s, key: str, anns: list[dict], aid: str | None, old=None) -> dict:
         return {"format": RECORD_FORMAT, "attachment": key,
-                "item_key": s.att_item.get(key), "alexandria_id": aid, "doi": s.doi,
+                "item_key": s.att_item.get(key) or (old or {}).get("item_key"),
+                "alexandria_id": aid, "doi": s.doi,
                 "title": s.title, "exported_at": ledger.now(),
                 "annotations": in_order(anns)}
 
-    def export(self, s, live: dict, saved: dict, apply: bool) -> str:
+    def export(self, s, live: dict, saved: dict, apply: bool, aid: str | None = None) -> str:
         """Export one paper. Returns "exported" or "unchanged"; "record only"
-        when the paper has no note to put the highlights beside."""
-        aid = ledger.earliest_alexandria_id(r["alexandria_id"] for r in self.con.execute(
+        when the paper has no note to put the highlights beside. ``aid`` is the
+        paper's alexandria_id, when it is newer than the ledger."""
+        aid = aid or ledger.earliest_alexandria_id(r["alexandria_id"] for r in self.con.execute(
             "SELECT alexandria_id FROM notes WHERE paper_id = ?", (s.id,)))
         records, new = dict(saved), {}
         for key, anns in live.items():
-            rec, old = self._record(s, key, anns, aid), saved.get(key)
+            old = saved.get(key)
+            rec = self._record(s, key, anns, aid, old)
             same = old and versions(old["annotations"]) == versions(anns) and all(
                 old.get(k) == rec[k] for k in ("item_key", "alexandria_id", "doi"))
             if not same:
@@ -290,6 +337,8 @@ class Exporter:
             self.log("    no note for this paper yet, so only the raw record is saved")
         if apply:
             self._write(s, new, target if write_file else None, text, link, unlinked)
+            if target:
+                self.files.update((k, target) for k in records)
         return "exported" if notes else "record only"
 
     def _write(self, s, new, target, text, link, unlinked) -> None:
@@ -339,7 +388,8 @@ class Exporter:
             self.log("\nNot exported: annotated PDFs with no paper in the ledger")
             for key, anns in sorted(orphans.items()):
                 why = ("no parent item: use Create Parent Item in Zotero desktop"
-                       if key in names else "not in the ledger: run without --no-rebuild")
+                       if key in names else "not in the ledger: added since the last rebuild, "
+                            "or its PDF is in the Zotero trash")
                 self.log(f"  {names.get(key) or '?'}  [{key}]  "
                          f"{len(anns)} annotations ({why})")
             outcome["not in ledger"] = len(orphans)

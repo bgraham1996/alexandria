@@ -762,6 +762,7 @@ def _pdf_stored(zot, item_key: str) -> bool:
             d = child.get("data", {})
             if (d.get("itemType") == "attachment"
                     and d.get("linkMode") == "imported_file"
+                    and not d.get("deleted")
                     and d.get("md5")):
                 return True
     except Exception:
@@ -830,6 +831,7 @@ def _attach_pdf(zot, item_key: str, pdf_path: str) -> tuple[bool, str]:
             if (d.get("itemType") == "attachment"
                     and d.get("linkMode") == "imported_file"
                     and d.get("contentType") == "application/pdf"
+                    and not d.get("deleted")
                     and not d.get("md5")):
                 placeholder = d["key"]
                 break

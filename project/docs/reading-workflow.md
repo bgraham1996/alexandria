@@ -83,11 +83,12 @@ then syncs to the Zotero iPad app.
 
 Set `🟨 Reading` if you like; it behaves like To Read.
 
-> **Highlights live in Zotero, not in the PDF.** A paper with annotations is
-> never removed from the cloud, because that would delete your highlights. It
-> stays there even after you mark it Read; `doctor` lists these papers.
+> **Highlights live in Zotero, not in the PDF.** `sync` exports them to a
+> `… - Highlights.md` file beside the note before it archives the paper.
+> **Let the iPad app sync before you mark a paper Read:** alexandria can't see
+> highlights that are still only on the iPad.
 
-To get your highlights into the vault, let the iPad app sync, then run:
+To get highlights into the vault while you're still reading, run:
 
 ```bash
 alexandria annotations            # dry run
@@ -102,7 +103,7 @@ See [the command reference](commands.md#annotations).
 alexandria sync --apply
 ```
 
-For each finished paper without annotations, `sync` removes the cloud copy. It
+For each finished paper, `sync` exports any highlights and removes the cloud copy. It
 first makes sure the note records the paper's `pdf:` and `zotero_key`, and
 checks the local copy is byte-for-byte identical. The Zotero item stays, so
 citations and the "Open in Zotero" button keep working. Zotero desktop will drop
@@ -123,7 +124,7 @@ freed first.
 | To Read / Reading, already in the cloud | nothing |
 | Not Read / Read / Note Read, in the cloud | **archive**: remove the cloud copy |
 | …same, but no local copy yet | download it into Sorted-Papers first, then archive |
-| In the cloud with **annotations** | nothing (stays) |
+| …same, with **annotations** | export the highlights, then archive; the PDF goes to the Zotero trash |
 | In the cloud with **no note** | write a `🟥 Not Read` note from the Zotero item, then archive |
 | Note with no PDF anywhere (e.g. a note you wrote by hand) | ignored |
 
@@ -139,7 +140,7 @@ moment:
 
 1. no note for the paper now says To Read or Reading;
 2. the cloud file's checksum matches a local file, hashed right then;
-3. the cloud file has no annotations.
+3. every annotation on it is in your exported files, at its current version.
 
 If any check fails, that paper is skipped with `SKIPPED (safety gate): …` and the
 rest carry on. Any unexpected error stops the whole run. Every step is recorded
