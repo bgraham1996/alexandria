@@ -36,6 +36,11 @@ _Last updated: 2026-12-28_
   - **Zotero storage went from 1,970.9 MB to 390.0 MB of 2,000 MB
     (1,610 MB free).** 21 PDFs remain in the cloud: 12 To Read / Reading,
     plus the annotated papers.
+- **Annotated papers archived (2026-12-28):** all 9 finished annotated papers
+  were exported (237 annotations) and their PDFs moved to the Zotero trash. No
+  gate refusals; highlights intact in the trash, local copies verified by MD5.
+  Only the 15 To Read / Reading papers alexandria tracks are still in the cloud,
+  and `sync` has nothing left to do.
 - **Library cleanup (2026-12-16), all from `doctor`'s drift list:**
   - First real `import` (2 new papers) and `sync --only push --apply`
     (Microalgae, after fixing its status) are done.
@@ -44,8 +49,8 @@ _Last updated: 2026-12-28_
     Academy of Sciences" notes rebuilt from Zotero, 16 stale `zotero_key`s
     fixed (14 pointed at items in the Zotero trash and were unlinked), and
     the 13 empty Zotero attachments fixed (11 deleted, 2 uploaded).
-  - **Now:** `doctor` shows no unmatched PDFs, duplicate notes or PDFs,
-    stale keys or empty attachments. Zotero storage is **419.4 MB of
+  - **Afterwards (2026-12-16):** `doctor` showed no unmatched PDFs, duplicate notes or PDFs,
+    stale keys or empty attachments. Zotero storage was **419.4 MB of
     2,000 MB**: 13 To Read / Reading and 9 annotated papers in the cloud.
   - Removed notes and PDFs went to the macOS Trash; Zotero was only changed
     with explicit approval.
@@ -86,20 +91,20 @@ _Last updated: 2026-12-28_
 8. ~~Phase 4~~. Done on 2026-12-16 (Papers screen in `alexandria tui`). It
    is also a convenient way to review and fix statuses before the
    clear-out. Filter `f` → "changes" shows exactly what `sync` would touch.
-9. **In Zotero desktop (yours):** ~~empty the Zotero trash~~ (found empty on
-   2026-12-28). Merge or delete the 2 extra "Lineage priming" items (`VICLHI3F`,
+9. **In Zotero desktop (yours):** empty the Zotero trash once you are happy
+   with the 2026-12-28 archive. It holds those 9 PDFs (about 14 MB), which
+   count against the quota until then; emptying it is permanent. Merge or delete the 2 extra "Lineage priming" items (`VICLHI3F`,
    `UXQBM2CS`); the note uses the final version (`GRGP8FRU`).
-10. **Annotation export (Q5):** agreed, and phase 1 built, on 2026-12-27
-   ([annotation-export.md](design/annotation-export.md)).
-   `alexandria annotations` saves highlights beside the notes. Next:
-   - ~~the first real run~~ done 2026-12-27: 10 papers, 257 annotations;
-   - ~~phase 2: `sync` archives a paper once its highlights are exported~~ built
-     2026-12-28. **Not yet run for real:** start with
-     `alexandria sync --only archive --limit 1`, after checking the reading
-     status of the 7 exported papers marked Not Read.
+10. ~~Annotation export (Q5)~~. Done, see
+   [annotation-export.md](design/annotation-export.md):
+   - phase 1, `alexandria annotations`: built and run on 2026-12-27 (10 papers,
+     257 annotations);
+   - phase 2, `sync` archives a paper once its highlights are exported: built
+     and run on 2026-12-28 (9 papers; the tenth is To Read, so it stays).
 11. **In Zotero desktop (yours):** 7 PDFs have no parent item, so alexandria
    doesn't track them (`doctor` lists them). Three are annotated:
-   `BF297TV7`, `YVP9DJFA`, `22U8QCIZ`. Use "Create Parent Item" on each.
+   `BF297TV7`, `YVP9DJFA`, `22U8QCIZ`. Use "Create Parent Item" on each,
+   then run `alexandria annotations --apply` to export their 75 annotations.
 
 Run `alexandria doctor --rebuild` any time to see the current state.
 
@@ -126,9 +131,16 @@ Sizes over 4 GB are rejected with a `400` before the quota check.
       all resolved on 2026-12-16 (see "Library cleanup" above).
   - Run `alexandria doctor` for the full lists.
 - [ ] **GitHub SSH key is rejected** for this repo; pushes have gone over HTTPS
-      via `gh`. Local `master` has unpushed commits.
+      via `gh`.
 
-## Backups from the 2026-11-16 clean-up
+## Backups
+
+From the annotation export and archive, in `~/.config/alexandria/`:
+`note-backup-2026-12-27-annotations/` and `note-backup-2026-12-28-archive/`
+(notes, Highlights files and raw records as they were before each run). Delete
+them once you are happy with the results.
+
+### From the 2026-11-16 clean-up
 
 In `~/.config/alexandria/`: `dedupe-backup-2026-11-16.json` (metadata of the 13
 deleted Zotero items) and `removed-notes-2026-11-16/` (32 notes moved or copied out of the
