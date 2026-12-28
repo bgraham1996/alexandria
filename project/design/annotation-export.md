@@ -1,6 +1,6 @@
 # Annotation export: get highlights out of Zotero so read papers can leave the cloud
 
-- **Status:** Agreed 2026-12-27; phase 1 (export) built and run 2026-12-27 (`alexandria/annotations.py`), phase 2 (archive) built 2026-12-28 (`alexandria/sync.py`). The first real archive is still to do.
+- **Status:** Agreed 2026-12-27; phase 1 (export) built and run 2026-12-27 (`alexandria/annotations.py`), phase 2 (archive) built and run 2026-12-28 (`alexandria/sync.py`).
 - **Created:** 2026-12-27
 - **Builds on:** [storage-tiering.md](storage-tiering.md) §5 and open question 5
 - **Project status and open items:** [../status.md](../status.md)
@@ -294,3 +294,15 @@ In `alexandria/sync.py`, with the gate in `Exporter.verify`
 - An unannotated PDF is still deleted outright, as before.
 - `importer._pdf_stored` and `_attach_pdf` now ignore trashed attachments, so an
   old copy in the trash can't be mistaken for a finished upload.
+
+### Findings: first real archive (2026-12-28)
+
+- `sync --only archive --apply`, first with `--limit 1`, then the other 8: 9
+  papers, 237 annotations, no gate refusals and no restores.
+- 4 of the 9 PDFs were copied into Sorted-Papers first. Every local copy matches
+  the cloud MD5.
+- In Zotero, only the 9 attachments changed. They are in the trash with their
+  annotations, and their parent items are kept.
+- 8 raw records were rewritten, only to add the `alexandria_id` their notes had
+  just been given. The Highlights files did not change.
+- Still outside alexandria: the 3 annotated standalone PDFs (D8).
