@@ -5,14 +5,13 @@ first). Nothing in Zotero, the vault or Sorted-Papers is changed. ``--quota``
 makes one extra API request that changes nothing (see :func:`probe_quota`).
 
 The sync plan follows ``project/design/storage-tiering.md`` and the decisions
-of 2026-12-16:
+of 2026-12-16 and 2026-12-27:
 
 * only papers with a PDF (local or in the cloud) are considered;
 * ``To Read`` / ``Reading`` should be in the cloud, everything else not;
 * a cloud copy is only removable when a byte-identical local copy exists and
-  it has no annotations;
-* cloud PDFs with no note get a ``Not Read`` note and are archived, unless
-  annotated, in which case they stay.
+  its annotations, if any, have been exported (``annotation-export.md``);
+* cloud PDFs with no note get a ``Not Read`` note and are archived.
 """
 
 from __future__ import annotations
