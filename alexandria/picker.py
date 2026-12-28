@@ -34,16 +34,16 @@ PLAN_SHORT = {
     "keep": "☁ stays",
     "archive": "↓ archive",
     "archive_needs_copy": "↓ copy+archive",
-    "keep_annotated": "✎ stays (annotated)",
+    "archive_annotated": "↓ export+archive",
     "no_note_archive": "↓ note+archive",
     "no_note_needs_copy": "↓ copy+note+archive",
-    "no_note_annotated": "✎ stays (no note)",
+    "no_note_annotated": "↓ note+export+archive",
     None: "",
 }
 
 FILTERS = ("all", "changes", "cloud", "local")
-CHANGE_KINDS = {"push", "archive", "archive_needs_copy", "no_note_archive",
-                "no_note_needs_copy"}
+CHANGE_KINDS = {"push", "archive", "archive_needs_copy", "archive_annotated",
+                "no_note_archive", "no_note_needs_copy", "no_note_annotated"}
 
 
 @dataclass
@@ -141,4 +141,4 @@ def summary(rows: list[Row]) -> str:
     n = lambda *kinds: sum(1 for p in plan if p in kinds)
     return (f"{len(rows)} papers with a PDF · ☁ {sum(r.in_cloud for r in rows)} in cloud · "
             f"sync would push {n('push')}, archive "
-            f"{n('archive', 'archive_needs_copy', 'no_note_archive', 'no_note_needs_copy')}")
+            f"{n(*(CHANGE_KINDS - {'push'}))}")

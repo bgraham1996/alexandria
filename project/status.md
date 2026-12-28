@@ -1,6 +1,6 @@
 # Alexandria — status and open items
 
-_Last updated: 2026-12-27_
+_Last updated: 2026-12-28_
 
 ## Where things stand
 
@@ -21,7 +21,7 @@ _Last updated: 2026-12-27_
     give every note of a paper the earliest existing ID; `sync` replaces a
     `zotero_key` whose item is gone. `doctor` flags notes of one paper with
     different IDs.
-  - `uv run pytest` passes 106/106, all offline (`sync` is tested against a
+  - `uv run pytest` passes 122/122, all offline (`sync` is tested against a
     fake Zotero, the TUI through Textual's headless pilot).
   - **User docs** are in [`docs/`](docs/README.md).
 - **First live `doctor` run (2026-12-16):** of 208 cloud PDFs, 163 could be
@@ -86,17 +86,17 @@ _Last updated: 2026-12-27_
 8. ~~Phase 4~~. Done on 2026-12-16 (Papers screen in `alexandria tui`). It
    is also a convenient way to review and fix statuses before the
    clear-out. Filter `f` → "changes" shows exactly what `sync` would touch.
-9. **In Zotero desktop (yours):** empty the Zotero trash. It holds 12 PDFs
-   that still count against the quota, and each has a copy in Sorted-Papers.
-   Merge or delete the 2 extra "Lineage priming" items (`VICLHI3F`,
+9. **In Zotero desktop (yours):** ~~empty the Zotero trash~~ (found empty on
+   2026-12-28). Merge or delete the 2 extra "Lineage priming" items (`VICLHI3F`,
    `UXQBM2CS`); the note uses the final version (`GRGP8FRU`).
 10. **Annotation export (Q5):** agreed, and phase 1 built, on 2026-12-27
    ([annotation-export.md](design/annotation-export.md)).
    `alexandria annotations` saves highlights beside the notes. Next:
-   - the first real run, `alexandria annotations --apply` (10 papers, 257
-     annotations; only dry-run so far);
-   - phase 2: let `sync` archive a paper once its highlights are exported.
-     Until then annotated papers stay in the cloud.
+   - ~~the first real run~~ done 2026-12-27: 10 papers, 257 annotations;
+   - ~~phase 2: `sync` archives a paper once its highlights are exported~~ built
+     2026-12-28. **Not yet run for real:** start with
+     `alexandria sync --only archive --limit 1`, after checking the reading
+     status of the 7 exported papers marked Not Read.
 11. **In Zotero desktop (yours):** 7 PDFs have no parent item, so alexandria
    doesn't track them (`doctor` lists them). Three are annotated:
    `BF297TV7`, `YVP9DJFA`, `22U8QCIZ`. Use "Create Parent Item" on each.

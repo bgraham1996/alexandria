@@ -296,8 +296,9 @@ if App is not None:
             archive = sum(1 for p in changes if p in picker.CHANGE_KINDS - {"push"})
             push = changes.count("push")
             msg = (f"Apply sync?\n\nFrom the current ledger: archive {archive} paper(s) "
-                   f"(their cloud PDFs are DELETED from Zotero; the items and local "
-                   f"copies stay) and push {push}.\n\nsync rebuilds the ledger first "
+                   f"(their cloud PDFs are DELETED from Zotero, or moved to its trash "
+                   f"once their highlights are exported; the items and local copies "
+                   f"stay) and push {push}.\n\nsync rebuilds the ledger first "
                    f"and re-checks every safety gate live, so the real numbers may "
                    f"differ. Run a dry run (s) first if you have not.")
 

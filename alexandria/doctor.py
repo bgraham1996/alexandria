@@ -35,10 +35,10 @@ PLAN = [
     ("keep", "Stays in cloud (To Read / Reading)"),
     ("archive", "Archive: remove cloud copy (local copy verified)"),
     ("archive_needs_copy", "Archive after copying the cloud PDF into Sorted-Papers"),
-    ("keep_annotated", "Stays in cloud: has annotations"),
+    ("archive_annotated", "Export highlights, then archive (PDF to the Zotero trash)"),
     ("no_note_archive", "No note: create a Not Read note, then archive"),
     ("no_note_needs_copy", "No note, no local copy: copy PDF, create note, archive"),
-    ("no_note_annotated", "No note but annotated: stays in cloud"),
+    ("no_note_annotated", "No note: create one, export highlights, then archive"),
 ]
 
 
@@ -126,7 +126,7 @@ def classify(s: PaperState) -> str | None:
     if not stored:
         return None
     if s.annotations:
-        return "keep_annotated"
+        return "archive_annotated"
     return "archive" if s.all_cloud_copies_local else "archive_needs_copy"
 
 
@@ -316,7 +316,8 @@ def report(con: sqlite3.Connection, limit: int = 10, quota=None) -> dict:
         extra = f", {_mb(group)}" if key != "push" else ""
         print(f"  {len(group):>4}  {label}{extra}")
     freed = plan.get("archive", []) + plan.get("archive_needs_copy", []) \
-        + plan.get("no_note_archive", []) + plan.get("no_note_needs_copy", [])
+        + plan.get("no_note_archive", []) + plan.get("no_note_needs_copy", []) \
+        + plan.get("archive_annotated", []) + plan.get("no_note_annotated", [])
     if freed:
         print(f"        Archiving would free about {_mb(freed)}.")
 

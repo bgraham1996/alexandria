@@ -112,9 +112,10 @@ Before each delete, these are re-checked live:
 
 - no note for the paper now says To Read / Reading;
 - the cloud file's MD5 matches a local file, hashed right then;
-- the attachment has no annotations.
+- every annotation on it has been exported (see below), at its current version.
 
-If a check fails, that paper is skipped. The note gets `pdf:` /
+An annotated paper's highlights are exported first, and its PDF goes to the
+Zotero trash instead of being deleted. If a check fails, that paper is skipped. The note gets `pdf:` /
 `zotero_key` / `alexandria_id` first, so the link survives the delete. Use
 `--only archive|push` and `--limit N` to go a few papers at a time.
 

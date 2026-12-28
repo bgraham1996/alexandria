@@ -48,7 +48,8 @@ alexandria sync [--apply] [--only archive|push] [--limit N] [--no-rebuild] [--db
 ```
 
 Uploads papers whose notes say To Read / Reading, and removes the cloud copy of
-the rest (the Zotero item and local copy stay). **Dry run unless `--apply`.**
+the rest (the Zotero item and local copy stay). Highlights are exported first, and
+an annotated PDF goes to the Zotero trash instead of being deleted. **Dry run unless `--apply`.**
 See [what sync does](reading-workflow.md#what-sync-does-in-full).
 
 | Option | |

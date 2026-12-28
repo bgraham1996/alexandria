@@ -81,7 +81,11 @@ on.
 |---|---|
 | `a note now says To Read / Reading` | You changed the status after the plan was made. Nothing to do. |
 | `no verified local copy of attachment …` | The local PDF is missing or has changed. Run `doctor --rebuild` and check that PDF. |
-| `attachment … has N annotation(s)` | You annotated it in the meantime. It stays in the cloud. |
+| `attachment … has annotations that changed since the export` | You annotated it while `sync` was running. Run sync again. |
+| `…; restored from the trash, run sync again` | The same, caught just after the PDF was trashed. It has been put back. |
+| `unreadable record …` / `unexpected content in record …` | The raw copy in `Sorted-Papers/.annotations/` is missing or damaged. Run `alexandria annotations --apply` while the PDF is still in the cloud. |
+| `attachment … has a child that can't be exported` | It has an area or ink annotation. Only text highlights, underlines and notes can be exported, so the PDF stays in the cloud. |
+| `… was built from record(s) that are missing or unreadable` | A raw copy from an earlier reading is gone. Restore it from a backup; the Highlights file is left as it is. |
 | `download of … does not match its MD5` | The download was incomplete. Run sync again later. |
 
 **`STOPPED on an unexpected error`.** `sync` stops at the first surprise. The
@@ -93,9 +97,13 @@ repeated.
 could not be written. Fix the cause (shown in the message), then add the note,
 e.g. move the PDF back to the inbox and import again.
 
-**A paper stays in the cloud even though it's Read.** It has annotations (`✎`
-in the TUI, "Stays in cloud: has annotations" in `doctor`). This is
-deliberate, so your highlights aren't deleted.
+**A paper stays in the cloud even though it's Read.** `sync` refused it: run
+`alexandria sync` with `--apply` again and look up the reason above.
+
+**You archived an annotated paper by mistake.** Restore its PDF from the trash in
+Zotero desktop; the highlights come back with it. Zotero empties old items from its
+trash automatically (after 30 days by default). After that you still have the
+Highlights file and the raw copy, but not the highlights on the PDF itself.
 
 **Sync says "no PDF to push".** The note is To Read but Alexandria can't find its
 PDF. Put the PDF in the inbox and `import` it; it will link to the note.
