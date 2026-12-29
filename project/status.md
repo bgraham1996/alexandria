@@ -69,6 +69,10 @@ _Last updated: 2026-12-29_
 
 ## Next step
 
+Open work is tracked on the board since 2026-12-29:
+[Dev Items](Dashboards/Dev%20Items.md), one note each in `items/`. The list
+below is the record of how we got here.
+
 1. ~~Answer open questions 1–3~~. Decided on 2026-12-16 (questions 1–4; see
    [storage-tiering.md §8–9](design/storage-tiering.md#8-open-questions)).
 2. ~~Build phase 1~~. Done on 2026-12-16 (`alexandria/db.py`, `alexandria/doctor.py`).
@@ -91,20 +95,15 @@ _Last updated: 2026-12-29_
 8. ~~Phase 4~~. Done on 2026-12-16 (Papers screen in `alexandria tui`). It
    is also a convenient way to review and fix statuses before the
    clear-out. Filter `f` → "changes" shows exactly what `sync` would touch.
-9. **In Zotero desktop (yours):** empty the Zotero trash once you are happy
-   with the 2026-12-28 archive. It holds those 9 PDFs (about 14 MB), which
-   count against the quota until then; emptying it is permanent. Merge or delete the 2 extra "Lineage priming" items (`VICLHI3F`,
-   `UXQBM2CS`); the note uses the final version (`GRGP8FRU`).
+9. Zotero trash and leftover items: on the board, "Tidy the Zotero library".
 10. ~~Annotation export (Q5)~~. Done, see
    [annotation-export.md](design/annotation-export.md):
    - phase 1, `alexandria annotations`: built and run on 2026-12-27 (10 papers,
      257 annotations);
    - phase 2, `sync` archives a paper once its highlights are exported: built
      and run on 2026-12-28 (9 papers; the tenth is To Read, so it stays).
-11. **In Zotero desktop (yours):** 7 PDFs have no parent item, so alexandria
-   doesn't track them (`doctor` lists them). Three are annotated:
-   `BF297TV7`, `YVP9DJFA`, `22U8QCIZ`. Use "Create Parent Item" on each,
-   then run `alexandria annotations --apply` to export their 75 annotations.
+11. PDFs with no parent item: on the board, "Export highlights from the
+   standalone PDFs".
 
 Run `alexandria doctor --rebuild` any time to see the current state.
 
@@ -117,11 +116,8 @@ hypothetical ~3.5 GB replacement of an existing attachment (POST
 `Zotero-Storage-Quota` and `Zotero-Storage-Usage` (MB) and uploads nothing.
 Sizes over 4 GB are rejected with a `400` before the quota check.
 
-## Open housekeeping (verified 2026-12-16)
+## Housekeeping done
 
-- [ ] **Test item `CI6H7XB5`** ("Sharing Detailed Research Data…", tag
-      `alexandria-test`) is still in the real Zotero library from the
-      2026-11-15 live test. Delete it in Zotero if not wanted.
 - [x] **`project/metadata.json`** now holds the project code, `ALX001`
       (2026-12-29). It links the repo to the "Project Alexandria" note in the
       vault through `neo-juno`. Update its `version` with `pyproject.toml`.
@@ -131,8 +127,6 @@ Sizes over 4 GB are rejected with a `400` before the quota check.
       `zotero_key`s, duplicate PDFs, unmatched PDFs and status conflicts:
       all resolved on 2026-12-16 (see "Library cleanup" above).
   - Run `alexandria doctor` for the full lists.
-- [ ] **GitHub SSH key is rejected** for this repo; pushes have gone over HTTPS
-      via `gh`.
 
 ## Backups
 
