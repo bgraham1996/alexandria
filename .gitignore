@@ -17,3 +17,6 @@ __pycache__/
 # Claude Code
 .claude/
 CLAUDE.md
+
+# Obsidian's own settings, when project/ is opened as a vault
+project/.obsidian/
