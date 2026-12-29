@@ -1,6 +1,6 @@
 # Alexandria — status and open items
 
-_Last updated: 2026-12-28_
+_Last updated: 2026-12-29_
 
 ## Where things stand
 
@@ -122,8 +122,9 @@ Sizes over 4 GB are rejected with a `400` before the quota check.
 - [ ] **Test item `CI6H7XB5`** ("Sharing Detailed Research Data…", tag
       `alexandria-test`) is still in the real Zotero library from the
       2026-11-15 live test. Delete it in Zotero if not wanted.
-- [ ] **`project/metadata.json`** is an empty untracked file (2026-11-18) in
-      the main checkout. Commit, ignore or delete.
+- [x] **`project/metadata.json`** now holds the project code, `ALX001`
+      (2026-12-29). It links the repo to the "Project Alexandria" note in the
+      vault through `neo-juno`. Update its `version` with `pyproject.toml`.
 - [x] Celtic languages PDF (fetched from the open-access copy), the
       `journal.pbio.3002328.pdf` duplicate, the two "(2)" notes, the six
       "Proceedings of the National Academy of Sciences" notes, stale
